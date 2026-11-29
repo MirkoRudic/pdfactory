@@ -1389,6 +1389,7 @@ async function settingsDlg() {
       if (s.windows) {
         const b = sec("Windows");
         srow(b, "Start with Windows", tgl(s.autostart, async () => { s = await api("/api/settings", { body: { autostart: !s.autostart } }); draw(); }));
+        srow(b, "Keep in tray when closed", tgl(s.close_to_tray, async () => { s = await api("/api/settings", { body: { close_to_tray: !s.close_to_tray } }); draw(); }));
         if (s.is_default) {
           const ok = document.createElement("span"); ok.className = "ok isdef";
           ok.innerHTML = `${icon("check")}Default app`;

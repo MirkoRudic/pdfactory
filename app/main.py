@@ -40,6 +40,7 @@ DEFAULTS = {
     "backup_keep": 20,
     "last_dir": "",
     "last_printer": "",
+    "close_to_tray": False,        # X on the window: False = PDFactory quits, True = it stays next to the clock
 }
 settings.init(DATA / "settings.json", DEFAULTS)
 tempdir.init(DATA / "tmp")
@@ -433,7 +434,7 @@ def get_settings():
             "version": version.label(), "log_mb": applog.size_mb(),
             "autostart": winsetup.autostart_enabled(), "is_default": winsetup.is_default(),
             "windows": winsetup.WIN, "git": (APP_DIR / ".git").exists() or winsetup.INSTALLED,
-            "installed": winsetup.INSTALLED}
+            "installed": winsetup.INSTALLED, "close_to_tray": bool(s.get("close_to_tray"))}
 
 
 @app.post("/api/settings")
@@ -444,6 +445,8 @@ def set_settings(body: dict = Body(...)):
     for k in ("ocr_lang", "tessdata"):
         if k in body:
             s[k] = body[k]
+    if "close_to_tray" in body:
+        s["close_to_tray"] = bool(body["close_to_tray"])
     settings.save(s)
     if "autostart" in body:
         winsetup.set_autostart(bool(body["autostart"]))
@@ -610,6 +613,14 @@ def _stop(keep_window: bool):
         if app.state.quit:
             app.state.quit()
     hard_exit()
+
+
+def window_closed():
+    """The launcher saw the last app window close (X). Quits unless Settings → "Keep in tray when closed"."""
+    if settings.load().get("close_to_tray"):
+        return
+    log.info("window closed: quitting")
+    threading.Thread(target=_stop, args=(False,), daemon=True).start()
 
 
 @app.post("/api/shutdown")

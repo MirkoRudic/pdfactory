@@ -370,6 +370,23 @@ def main():
             pystray.MenuItem("Open PDFactory", lambda i, _: (focus_window() or open_window()), default=True),
             pystray.MenuItem("Quit", ask_quit)))
         web.state.quit = lambda: quit_all(icon)
+
+        def watch_window():
+            """X on the window: Edge just closes it, the server cannot tell. When no app window has been
+            open for 3 s (a reload keeps the window), main.window_closed() quits unless "keep in tray"."""
+            import main as m
+            seen, gone = False, 0
+            while True:
+                time.sleep(1)
+                if app_windows():
+                    seen, gone = True, 0
+                elif seen:
+                    gone += 1
+                    if gone == 3:
+                        seen = False
+                        m.window_closed()
+        if sys.platform == "win32":
+            threading.Thread(target=watch_window, name="prozor-zatvoren", daemon=True).start()
         web.state.stop = lambda: (icon.stop(), hard_exit())      # update: server only, the window waits and reloads
         icon.run()
     except Exception as e:

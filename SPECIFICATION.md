@@ -18,6 +18,7 @@ Windows 10/11 korisnik bez tehničkog znanja: ne zna za Python, git ni portove, 
 - Windows pri prvom dvokliku jednom pita „Open“ (nepotpisan fajl) → to je jedino pitanje van čarobnjaka.
 - Deinstalacija (Windows → Aplikacije) → briše program, prečice, registraciju i `data`.
 - Start sa Windows-om uključen → app se pokrene bez prozora, samo ikonica pored sata.
+- X na prozoru → PDFactory se ugasi (kao Quit, bez pitanja; nesačuvane izmene se vraćaju pri sledećem otvaranju). Settings → Windows → „Keep in tray when closed“ uključen → X samo zatvori prozor, app ostaje pored sata.
 - Dvoklik na PDF (kad je podrazumevani) → fajl se otvori u PDFactory; ako app već radi, otvori se u istom prozoru.
 - Ime i ikonica u Windows-u su „PDFactory“ (nikad „Python“). PDF fajlovi imaju svoju ikonicu: bela strana, crvena ivica, fabrika sa „PDF“.
 - Settings → Windows → „Set as default“ → Windows prozor „How do you want to open this file?“ (PDFactory + „Always use this app“) se otvori **ispred** app (Windows 10 i 11; ako ga Windows ne otvori, otvore se podešavanja); posle izbora Settings sam pokaže „PDFactory is the default“.
