@@ -161,6 +161,8 @@ async function restore() {
       if (o !== null) { if (localStorage.getItem("pdfactory." + k) === null) localStorage.setItem("pdfactory." + k, o); localStorage.removeItem("pdfabrika." + k); }
     }
   } catch (e) { /* no storage */ }
+  const st = await api("/api/start").catch(() => ({}));
+  if (st.clear) { try { localStorage.removeItem("pdfactory.ws"); } catch (e) { /* no storage */ } return; }   // quit with X: files ended
   let ws; try { ws = JSON.parse(localStorage.getItem("pdfactory.ws") || "null"); } catch (e) { ws = null; }
   if (!ws || !ws.docs || !ws.docs.length) return;
   if (ws.pid === S.pid) {
@@ -1561,11 +1563,23 @@ async function uninstall() {
 }
 
 // ---------- quit ----------
-async function quit() {
+async function quit(fromClose = false) {
   const dirty = S.docs.filter((d) => d.dirty);
-  const msg = dirty.length ? `There are unsaved changes (${dirty.map((d) => d.name).join(", ")}). Quit PDFactory?` : "Quit PDFactory?";
-  if (!(await vd.confirm(msg, { ok: "Quit", danger: !!dirty.length }))) return;
-  S.docs = []; persist();
+  if (dirty.length) {
+    const names = dirty.map((d) => `“${d.name}”`).join(", ");
+    const v = await modal("Quit PDFactory", (body) => {
+      body.innerHTML = `<p class="dlg-msg"></p>`; $("p", body).textContent = `Save changes to ${names}?`;
+    }, [{ label: "Cancel", value: false }, { label: "Don't save", value: "discard" }, { label: "Save", value: "save", cls: "primary" }]);
+    if (!v) return;
+    if (v === "save") {
+      for (const d of dirty) {
+        if (S.cur !== d.key) switchDoc(d.key);
+        await save(false);
+        if (d.dirty) return;                       // Save as… cancelled: PDFactory stays open
+      }
+    }
+  } else if (!fromClose && !(await vd.confirm("Quit PDFactory?", { ok: "Quit" }))) return;
+  S.docs = []; persist();                          // quitting ends the files: nothing comes back on the next start
   await api("/api/shutdown", { body: {} }).catch(() => {});
   window.close();
 }
@@ -1685,13 +1699,13 @@ addEventListener("drop", async (e) => {
 // files opened from outside (double click on a PDF while PDFactory runs)
 async function pollInbox() {
   try {
-    const r = await api("/api/inbox");
+    const r = await api("/api/inbox" + (S.docs.some((d) => d.dirty) ? "?dirty=1" : ""));
     // the server was restarted without this window asking (update from elsewhere, --restart): its
     // document ids are gone, so reload and restore the work from storage
     r.docs.forEach(addDoc);
     if (r.pid && S.pid && r.pid !== S.pid) { persist(); location.reload(); return; }
     if (r.errors.length) vd.message(r.errors.join("\n"));
-    if (r.askQuit) quit();
+    if (r.askQuit) quit(r.askQuit === "close");
   } catch (e) { /* server restarting */ }
   setTimeout(pollInbox, 1200);
 }

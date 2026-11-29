@@ -384,7 +384,8 @@ def main():
                     gone += 1
                     if gone == 3:
                         seen = False
-                        m.window_closed()
+                        if m.window_closed() == "ask":
+                            open_window()          # it asks Save / Don't save, then quits or stays
         if sys.platform == "win32":
             threading.Thread(target=watch_window, name="prozor-zatvoren", daemon=True).start()
         web.state.stop = lambda: (icon.stop(), hard_exit())      # update: server only, the window waits and reloads

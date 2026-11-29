@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.5.4 (30.11.): gašenje pita Save / Don't save / Cancel (i na X: prozor se ponovo otvori i pita); posle gašenja fajlovi se ne vraćaju.
 - 0.5.3 (30.11.): X na prozoru gasi app; „Keep in tray when closed“ u Settings → Windows.
 - 0.5.2 (27.11.): izlaz kroz modul `hardexit` (P11).
 - 0.5.1 (27.11.): ostaci QA — izmene ostaju posle restarta servera (`data/session`), slika na svim stranama, PowerShell navodnici, moduli, `hard_exit`, `--instaliraj` pita u app.

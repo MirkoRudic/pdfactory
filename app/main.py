@@ -163,10 +163,14 @@ def open_external(body: dict = Body(...)):
     return {"ok": True}
 
 
+DIRTY = {"v": False}          # the window has unsaved changes (sent with every inbox poll)
+
+
 @app.get("/api/inbox")
-def inbox():
+def inbox(dirty: int = 0):
     global ASK_QUIT
     SEEN["t"] = time.time()
+    DIRTY["v"] = bool(dirty)
     ask, ASK_QUIT = ASK_QUIT, False
     with _inbox_lock:
         items = INBOX[:]
@@ -615,12 +619,30 @@ def _stop(keep_window: bool):
     hard_exit()
 
 
-def window_closed():
-    """The launcher saw the last app window close (X). Quits unless Settings → "Keep in tray when closed"."""
+def window_closed() -> str:
+    """The launcher saw the last app window close (X). "keep": Settings → keep in tray; "ask": unsaved changes,
+    the launcher opens the window again and it asks Save / Don't save (Edge closes at once, no dialog possible);
+    "quit": PDFactory quits and the next start has no files from before."""
+    global ASK_QUIT
     if settings.load().get("close_to_tray"):
-        return
+        return "keep"
+    if DIRTY["v"]:
+        log.info("window closed with unsaved changes: asking")
+        ASK_QUIT = "close"
+        return "ask"
     log.info("window closed: quitting")
+    (DATA / "clear_ws").write_text("1", encoding="utf-8")
     threading.Thread(target=_stop, args=(False,), daemon=True).start()
+    return "quit"
+
+
+@app.get("/api/start")
+def start_info():
+    """First load of a window: after a quit with X the saved workspace is dropped (quitting ends the files)."""
+    f = DATA / "clear_ws"
+    clear = f.exists()
+    f.unlink(missing_ok=True)
+    return {"clear": clear}
 
 
 @app.post("/api/shutdown")
