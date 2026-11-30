@@ -1,4 +1,4 @@
-"""VAJB appwindow 0.1 (proba) - the app's own window (WebView2 through pywebview) instead of Edge --app (P3).
+"""VAJB appwindow 1.0 - the app's own window (WebView2 through pywebview) instead of Edge --app (P3).
 
 Why: Edge --app closes on X at once (no "Save changes?"), the launcher has to find its window by title,
 and Edge options (mini menu, writing assistant) are undocumented. Our own window can stop X and ask,
