@@ -362,6 +362,43 @@ async function buildTextLayer(pg, it) {
   tl.appendChild(frag); pg.appendChild(tl);
 }
 
+// Copying text: the browser joins the word boxes with spaces only and keeps a trailing space; a double click
+// stops at "-" (an account number "123-4567890123456-78" became "4567890123456"). So: a double click selects the
+// whole PDF word, and a copy is rebuilt from the selected words with line breaks and no stray spaces.
+document.addEventListener("dblclick", (e) => {
+  const sp = e.target.closest && e.target.closest(".tl span");
+  if (!sp || !sp.firstChild) return;
+  const r = document.createRange();
+  r.setStart(sp.firstChild, 0); r.setEnd(sp.firstChild, sp.textContent.trimEnd().length);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+});
+document.addEventListener("copy", (e) => {
+  const sel = getSelection();
+  if (!sel.rangeCount || sel.isCollapsed) return;
+  const rg = sel.getRangeAt(0);
+  const host = (n) => (n.nodeType === 1 ? n : n.parentElement);
+  if (!host(rg.commonAncestorContainer).closest(".tl, .page, #pages")) return;
+  const spans = $$(".tl span").filter((x) => sel.containsNode(x, true));
+  if (!spans.length) return;
+  let out = "", prev = null;
+  for (const x of spans) {
+    let t = x.textContent;
+    if (x.firstChild === rg.endContainer || x === rg.endContainer) t = t.slice(0, rg.endOffset);
+    if (x.firstChild === rg.startContainer || x === rg.startContainer) t = t.slice(rg.startOffset);
+    t = t.trim();
+    if (!t) continue;
+    if (prev) {
+      const samePage = prev.parentElement === x.parentElement;
+      const sameLine = samePage && Math.abs(parseFloat(prev.style.top) - parseFloat(x.style.top)) < parseFloat(x.style.fontSize) * 0.5;
+      out += sameLine ? " " : "\n";
+    }
+    out += t; prev = x;
+  }
+  if (!out) return;
+  e.clipboardData.setData("text/plain", out);
+  e.preventDefault();
+});
+
 // thumbnails
 let tio = null;
 function renderThumbs() {

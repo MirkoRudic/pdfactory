@@ -35,6 +35,8 @@ Windows 10/11 korisnik bez tehničkog znanja: ne zna za Python, git ni portove, 
 - Slučajno zatvoren prozor → pri ponovnom otvaranju sve izmene su tu.
 - Server restartovan (ažuriranje dok je prozor zatvoren) → otvoreni dokumenti, spojeni fajlovi, prevučeni fajlovi i ubačene slike su i dalje tu, sa nesačuvanim izmenama. Server čuva njihove kopije u `data/session` dok se dokument ne zatvori (najviše 7 dana).
 
+- Dupli klik na reč u PDF-u → izabere celu reč kako stoji u fajlu, i sa crticama (broj računa „123-4567890123456-78“ ceo, ne samo srednji deo).
+- Kopiranje označenog teksta → isti znaci kao u fajlu, prelom gde je novi red, bez viška razmaka na kraju.
 ## 3. Izmene (Edit)
 
 Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.

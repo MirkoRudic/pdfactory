@@ -29,6 +29,7 @@ Port **8802**, folder `D:\VAJB\pdfactory`, repo `MirkoRudic/pdfactory`, Python u
 - Mnogi PDF-ovi (Canva, Acrobat izmene) imaju pogrešno mapirana slova: na strani piše „države“, a izvučeni tekst je „drfave“, „ć“ → „c“, „ili“ → „iii“. Zato „Ispravi tekst“ uzima tekst linije OCR-om prikazane strane (`ocr_rect`, srp_latn+srp+eng) kad se slaže sa izvučenim bar 70% bez kvačica (`/fixtext`).
 - Ispravka radi na celoj liniji (`lines` u `page_text`): jedna linija je često deset spanova (fontovi, ranije izmene), pa je klik na span pravio mrvice.
 - Ispravljena linija ostaje jedna linija: širina se meri pravim fontom (`white-space:pre`); redakcija je skraćena po visini 18% da ne pojede slova susednih linija.
+- Kopiranje iz tekst sloja: pregledač spaja reči samo razmakom (bez prelaza u novi red), ostavlja razmak na kraju, a dupli klik staje na „-“: broj računa iz fakture je kopiran samo kao srednji deo (30.11.2026). Zato `copy` sastavlja tekst iz izabranih reči (novi red po `top`), a `dblclick` bira ceo PDF-ov word.
 - `.page` ima `overflow: clip`: sa `hidden` fokus u širokom tekst-okviru skroluje stranu bočno (sadržaj strane se pomeri ulevo).
 - Zum pri otvaranju je „Automatski“: širina prve strane, najviše 100% (A4 je na širokom ekranu bio 161%). Računa se po strani koja se čita, ne po najširoj; stranica koja se čita se centrira i vodoravno (šire strane prave širu traku).
 

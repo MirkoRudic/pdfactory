@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.5.5 (30.11.): kopiranje teksta kao u fajlu (dupli klik bira celu reč sa crticama, novi redovi, bez viška razmaka).
 - 0.5.4 (30.11.): gašenje pita Save / Don't save / Cancel (i na X: prozor se ponovo otvori i pita); posle gašenja fajlovi se ne vraćaju.
 - 0.5.3 (30.11.): X na prozoru gasi app; „Keep in tray when closed“ u Settings → Windows.
 - 0.5.2 (27.11.): izlaz kroz modul `hardexit` (P11).
