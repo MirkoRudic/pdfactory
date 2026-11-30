@@ -54,6 +54,8 @@ app = FastAPI()
 localguard.install(app, log)          # F9: only our own window (no DNS rebinding, no CSRF)
 app.state.quit = None
 app.state.stop = None
+app.state.show = None         # own window (appwindow): bring it forward / is it shown
+app.state.visible = None
 ASK_QUIT = False               # tray menu "Quit": the window asks for confirmation (P4)
 SEEN = {"t": 0.0}               # last poll of an open app window (V5: updates install only when no window is open)
 INBOX: list[dict] = []          # files opened from outside (double click on a PDF) waiting for the window
@@ -545,6 +547,8 @@ def update_pull():
 # Found and downloaded by themselves; installed when no app window is open (tray only, e.g. after start with Windows)
 # or when the user quits. An open window is never closed for an update.
 def _window_open() -> bool:
+    if app.state.visible:                         # own window: a hidden one still runs its page, so ask the window
+        return bool(app.state.visible())
     return time.time() - SEEN["t"] < 300          # a minimized window still polls about once a minute
 
 
@@ -634,6 +638,29 @@ def window_closed() -> str:
     (DATA / "clear_ws").write_text("1", encoding="utf-8")
     threading.Thread(target=_stop, args=(False,), daemon=True).start()
     return "quit"
+
+
+def close_decision() -> str:
+    """X on the own window (appwindow), asked before it closes: "keep" = hide to the tray (Settings),
+    "ask" = unsaved changes, the window stays and asks Save / Don't save / Cancel, "quit" = close and quit."""
+    global ASK_QUIT
+    if settings.load().get("close_to_tray"):
+        return "keep"
+    if DIRTY["v"]:
+        ASK_QUIT = "close"
+        return "ask"
+    (DATA / "clear_ws").write_text("1", encoding="utf-8")
+    log.info("window closed: quitting")
+    return "quit"
+
+
+@app.post("/api/show")
+def show_window():
+    """A second start (double click on a PDF, the shortcut) brings the own window forward."""
+    if app.state.show:
+        app.state.show()
+        return {"ok": True}
+    return {"ok": False}
 
 
 @app.get("/api/start")

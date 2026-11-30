@@ -5,3 +5,4 @@ pymupdf>=1.26,<2        # 2.x pulls onnxruntime, numpy & co. (+70 MB) and nothin
 pillow>=10
 pystray>=0.19
 pywin32>=306; sys_platform == "win32"
+pywebview>=5,<7; sys_platform == "win32"   # own window (WebView2), appwindow.py; Edge --app if it fails

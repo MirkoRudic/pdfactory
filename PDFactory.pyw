@@ -280,6 +280,48 @@ def install():
     log.info("installed")
 
 
+def own_window(flags, pystray, Image, web, hard_exit):
+    """The app's own window (appwindow, WebView2): X asks before closing, or hides to the tray (Settings)."""
+    import appwindow
+    import main as m
+    quitting = {"v": False}
+
+    def quit_all(icon=None, _=None):
+        quitting["v"] = True
+        if icon:
+            icon.stop()
+        appwindow.destroy()
+        hard_exit()
+
+    def ask_quit(icon, _):
+        m.ASK_QUIT = True
+        appwindow.show()
+
+    def closing():
+        if quitting["v"]:
+            return True
+        d = m.close_decision()
+        if d == "keep":
+            threading.Thread(target=appwindow.hide, name="window-hide", daemon=True).start()
+            return False
+        return d != "ask"                       # "ask": the window stays, its page asks Save / Don't save
+
+    icon = pystray.Icon("pdfactory", Image.open(APP_DIR / "assets" / "pdfactory_256.png"), TITLE, menu=pystray.Menu(
+        pystray.MenuItem("Open PDFactory", lambda i, _: appwindow.show(), default=True),
+        pystray.MenuItem("Quit", ask_quit)))
+    web.state.quit = lambda: quit_all(icon)
+    web.state.stop = lambda: (icon.stop(), appwindow.destroy(), hard_exit())   # update: the new version opens its window
+    web.state.show = appwindow.show
+    web.state.visible = appwindow.visible
+    icon.run_detached()
+    appwindow.run(URL, TITLE, APP_DIR / "assets" / "pdfactory.ico", DATA / "webview",
+                  hidden="--tiho" in flags, closing=closing)
+    if not quitting["v"]:                       # closed with X, nothing unsaved: quit like the Quit button
+        quitting["v"] = True
+        m._stop(False)
+    hard_exit()
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     flags = {a for a in sys.argv[1:] if a.startswith("--")}
@@ -324,8 +366,13 @@ def main():
                 post("api/open-external", {"path": path})
             except Exception:
                 log.exception("open-external")
-        if "--tiho" not in flags and not focus_window():
-            open_window()
+        if "--tiho" not in flags:
+            try:
+                shown = post("api/show").get("ok")       # own window (appwindow) of the running app
+            except Exception:
+                shown = False
+            if not shown and not focus_window():
+                open_window()
         return
     try:
         import winsetup
@@ -348,7 +395,10 @@ def main():
     threading.Thread(target=refresh_windows_setup, name="windows-setup", daemon=True).start()
     # after a silent update the installer starts us with --updated: the old window is still open and reloads by itself
     # after a restart (Update now in a git copy) the old window is still open and reloads by itself too
-    if "--tiho" not in flags and not (("--updated" in flags or "--restart" in flags) and app_windows()):
+    import appwindow
+    own = sys.platform == "win32" and "--edge" not in flags and appwindow.available()
+    log.info("window: %s", "own (WebView2)" if own else "Edge --app")
+    if not own and "--tiho" not in flags and not (("--updated" in flags or "--restart" in flags) and app_windows()):
         open_window()
     try:
         import pystray
@@ -366,6 +416,9 @@ def main():
             m.ASK_QUIT = True
             if not focus_window():
                 open_window()
+        if own:
+            own_window(flags, pystray, Image, web, hard_exit)
+            return
         icon = pystray.Icon("pdfactory", Image.open(APP_DIR / "assets" / "pdfactory_256.png"), TITLE, menu=pystray.Menu(
             pystray.MenuItem("Open PDFactory", lambda i, _: (focus_window() or open_window()), default=True),
             pystray.MenuItem("Quit", ask_quit)))
