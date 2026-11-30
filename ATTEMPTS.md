@@ -6,11 +6,12 @@ Format: datum / verzija — šta je probano → **radi / ne radi / delimično** 
 ## Ažuriranje instalirane kopije
 - 25.11 / 0.4.7 — Setup pokrenut odmah iz app → **ne radi**: app (pythonw) još radi, Restart Manager ne može da je ugasi, Inno sa `/SUPPRESSMSGBOXES` bira Abort.
 - 25.11 / 0.4.8 — skriven PowerShell čeka PID app pa pokreće Setup → **ne radi**: na računaru u radionici installer se nikad nije pokrenuo (nema setup.log).
-- 26.11 / 0.4.10 — Setup dobija `/WAITPID=<pid>` i sam čeka u `InitializeSetup` → **čeka potvrdu** na pravom računaru.
+- 26.11 / 0.4.10 — Setup dobija `/WAITPID=<pid>` i sam čeka u `InitializeSetup` → **radi**: računar u radionici (Windows 10) se sam ažurirao na 0.5.0, 0.5.2 i 0.5.4 u pozadini (setup.log: „waiting for pid“, „Installation process succeeded“, 27. i 30.11).
 - 0.3.6 — Update ugasio app, verzija ostala ista → uzrok nije utvrđen; od 0.3.8 postoji `data\updates\setup.log`.
 
 ## Podrazumevani PDF program
 - 0.4.7 — `.pdf` + OAIF 0x23 → **ne radi** na Windows 10 (samo poruka „go to Settings“).
+- 0.4.9 — „Open with“ nad malim PDF-om (OAIF 0x05) → **radi** na Windows 10 (27.11: posle izbora `PDF default is 'PDFactory.PDF'`). `faulthandler` pri tom upiše „Windows fatal exception 0x80010108“ u crash.log, ali app radi dalje (izuzetak koji Windows sam obradi).
 - Čitanje izbora iz registra (`UserChoice`) → **ne radi** na novom Windows 11 (`UserChoiceLatest`); `AssocQueryString` → radi, uz rezervu iz registra posle promene ProgID-a.
 - Installer otvara Windows podešavanja pre Finish → **loše** (bez objašnjenja); sada app pita u svom dijalogu.
 
