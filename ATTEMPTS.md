@@ -22,3 +22,7 @@ Format: datum / verzija — šta je probano → **radi / ne radi / delimično** 
 - `.page { overflow: hidden }` → **ne radi** (fokus skroluje stranu bočno); `clip` radi.
 - 27.11 QA — OCR samo za strane sa < 20 znakova → **ne radi** (svako otvaranje + čuvanje dodaje sloj); „bez ikakvog teksta“ → **ne radi** (preskače skenove sa zaglavljem); sada: vidljivo < 20 i bez nevidljivog sloja.
 - 27.11 QA — uspravna linija po obliku okvira (visina > 1,5 × širina) → **ne radi** (blokira „1.“, „a)“); po pravcu teksta (`dir`) radi.
+
+## Prozor
+- 0.5.3–0.5.4 — Edge `--app`: X zatvara odmah, pokretač prati prozor po naslovu i ponovo ga otvara da pita → **delimično** (prozor nestane pa se vrati).
+- 30.11 / 0.6.0 — sopstveni prozor (pywebview 6.2.1 + WebView2, pythonnet 3.2.1) → **radi** na laptopu (Python 3.14): pitanje na X bez nestajanja, dvoklik na PDF u isti prozor, bez Edge menija.
