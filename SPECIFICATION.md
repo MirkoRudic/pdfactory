@@ -39,10 +39,11 @@ Windows 10/11 korisnik bez tehničkog znanja: ne zna za Python, git ni portove, 
 - Kopiranje označenog teksta → isti znaci kao u fajlu, prelom gde je novi red, bez viška razmaka na kraju.
 ## 3. Izmene (Edit)
 
-Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
+Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form. Ulazak u Edit → odmah je izabran Edit text: klik na liniju je menja, bez biranja alata.
 
 - **Add text**: klik na stranu → okvir za kucanje. Ništa ne ukucam i kliknem dalje → na strani **ne ostaje ništa** (ni natpis „Tekst“) i nema koraka za Undo.
 - Izbor fonta → svi instalirani fontovi, svaki prikazan svojim izgledom; veličina, boja, podebljano, kurziv, poravnanje.
+- **Edit text** — linija izabrana pa ostavljena bez promene (ni teksta ni izgleda) → ništa ne ostaje na strani, dokument nije izmenjen.
 - **Edit text**: klik na postojeći tekst → menja se cela linija, istim (ili najbližim) fontom i veličinom; podebljano i kurziv prate original, a zamena za font koji nije instaliran nikad nije teži rez iste porodice (npr. „Black“ za običan tekst). Linija ostaje jedna linija, susedne linije ostaju netaknute. Linija koja na ekranu ide odozgo nadole (bočni tekst, strana sa ugrađenom rotacijom) se ne menja: poruka „Edit text works on horizontal lines only.“ Radi i na PDF-ovima sa pogrešno mapiranim slovima (Canva, Acrobat): u polju je tekst kakav se vidi na strani, ne „drfave“.
 - **Highlight**: providan pravougaonik, ispravan i na okrenutim stranama.
 - **Shape**: pravougaonik, elipsa, linija, strelica; boja, debljina, ispuna.
@@ -64,6 +65,7 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 
 ## 6. Čuvanje i štampa
 
+- Save je aktivno samo kad dokument ima izmene (ili je nov, još nesačuvan fajl).
 - Ctrl+S / Save → upiše se u isti fajl; prethodna verzija ide u rezervu (poslednjih 20). Save as → standardni Windows prozor.
 - Štampa (Ctrl+P) → sopstveni prozor u app: štampač, strane, broj kopija, boja/sivo, obostrano, 1 ili 2 strane po listu, uklopi ili stvarna veličina. Napredak se vidi u prozoru.
 

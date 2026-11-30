@@ -84,6 +84,7 @@ function itemDims(it) { return it.rot % 180 ? [it.h, it.w] : [it.w, it.h]; }
 function snapshot(d) { return JSON.stringify({ items: d.items, objects: d.objects, forms: d.forms }); }
 function commit(d = D()) {
   if (!d) return;
+  const so = selObj(); if (so && so._fresh && so.type === "fix") so._fresh = false;   // its look changed in the panel
   d.hist.push(snapshot(d)); if (d.hist.length > 100) d.hist.shift();
   // callers change the document right after commit(): save it once they are done (it was saved before)
   d.fut = []; d.dirty = true; setTimeout(persist); renderChrome();
@@ -150,7 +151,7 @@ function persist() {
   try {
     localStorage.setItem("pdfactory.ws", JSON.stringify({
       pid: S.pid, cur: S.cur,
-      docs: S.docs.map((d) => ({ key: d.key, name: d.name, path: d.path, items: d.items, objects: d.objects, forms: d.forms, dirty: d.dirty, srcInfo: d.srcInfo })),
+      docs: S.docs.map((d) => ({ key: d.key, name: d.name, path: d.path, items: d.items, objects: realObjects(d.objects), forms: d.forms, dirty: d.dirty, srcInfo: d.srcInfo })),
     }));
   } catch (e) { /* storage unavailable: nothing to restore later */ }
 }
@@ -205,7 +206,8 @@ function renderChrome() {
   const d = D();
   document.title = d ? `PDFactory - ${d.dirty ? "● " : ""}${d.name}` : "PDFactory";   // name shown in the window title bar
   $$(".mode").forEach((b) => { b.classList.toggle("on", !!d && b.dataset.mode === S.mode); b.disabled = !d; });
-  ["#bSave", "#bSaveMenu", "#bPrint"].forEach((s) => ($(s).disabled = !d));
+  ["#bSaveMenu", "#bPrint"].forEach((s) => ($(s).disabled = !d));
+  $("#bSave").disabled = !d || (!d.dirty && !!d.path);      // active only with changes (or a new file not saved yet)
   $("#bUndo").disabled = !d || !d.hist.length; $("#bRedo").disabled = !d || !d.fut.length;   // undo for every mode
   const tabs = $("#tabs");
   tabs.hidden = S.docs.length < 2;
@@ -231,7 +233,7 @@ function setMode(m) {
   if (!D()) return;
   S.mode = m; S.sel = null; S.cropMode = false;
   if (m === "edit" && S.hits.length) { S.hits = []; S.hit = -1; $("#q").value = ""; $("#qn").textContent = ""; }
-  if (m !== "edit") S.tool = "select";
+  S.tool = m === "edit" ? "fix" : "select";     // Edit opens on "Edit text": a click on a line edits it at once
   renderAll();
   const d = D();
   if (m !== "pages") requestAnimationFrame(() => scrollToPage(d.curPage || 0));   // UI2: same page in every mode
@@ -943,7 +945,8 @@ function pagePoint(e, pg) { const r = pg.getBoundingClientRect(), sc = scale(); 
 function addObj(uid, o) {
   const d = D();
   // an empty new text box is not an undo step until something is typed into it
-  if (o.type === "text" && !o.text) Object.defineProperty(o, "_fresh", { value: true, writable: true, enumerable: false });
+  // so is a line picked in "Edit text": it changes the document only once its text or look is changed
+  if ((o.type === "text" && !o.text) || o.type === "fix") Object.defineProperty(o, "_fresh", { value: true, writable: true, enumerable: false });
   else commit(d);
   o.id = o.id || newUid();
   (d.objects[uid] = d.objects[uid] || []).push(o);
@@ -1092,7 +1095,7 @@ async function hoverSpan(e, pg, it) {
 }
 async function fixAt(px, py, pg, it) {
   const s = await spanAt(px, py, it);
-  if (!s) { if (it.rot) toast("Edit text works on pages not rotated in Pages. Save and try again."); return; }
+  if (!s) { if (it.rot) toast("Edit text works on pages not rotated in Pages. Save and try again."); else if (S.sel) select(null); return; }
   // a line that runs top-to-bottom on screen (sideways text, a /Rotate 90 page) would be redacted only in
   // part and rewritten horizontally over its neighbours (QA 27.11.2026): not editable
   if (s.vertical) { toast("Edit text works on horizontal lines only."); return; }
@@ -1104,12 +1107,13 @@ async function fixAt(px, py, pg, it) {
     text: s.text, font: s.font || S.defFont, size: s.size, color: s.color, bold: s.bold, italic: s.italic,
     underline: false, strike: false, align: "left", lineHeight: 1.15,
   });
+  Object.defineProperty(o, "_start", { value: o.text, writable: true, enumerable: false });
   focusText(o);
   // many PDFs map letters wrongly (č shown, c extracted): take the text as it looks (OCR of the line)
   const q = `x0=${s.bbox[0]}&y0=${s.bbox[1]}&x1=${s.bbox[2]}&y1=${s.bbox[3]}&text=${encodeURIComponent(s.text)}`;
   const r = await api(`/api/src/${it.src}/page/${it.page}/fixtext?${q}`).catch(() => null);
   if (r && r.text && r.text !== o.text && o.text === s.text) {
-    o.text = r.text; persist();
+    o.text = r.text; o._start = r.text; persist();
     const tx = $(`.obj[data-id="${o.id}"] .tx`);
     if (tx) { tx.textContent = o.text; if (document.activeElement === tx) focusText(o); }
   }
@@ -1140,8 +1144,9 @@ document.addEventListener("focusout", (e) => {
   const sc = scale();
   for (const [u, list] of Object.entries(d.objects)) {
     const o = list.find((x) => x.id === id); if (!o) continue;
-    if (o.type === "text" && !o.text.trim()) {
-      // "Add text" with nothing typed leaves nothing on the page (and no undo step)
+    if ((o.type === "text" && !o.text.trim()) || (o.type === "fix" && o._fresh && o.text === o._start)) {
+      // "Add text" with nothing typed, or a line picked in "Edit text" and left as it was: nothing stays
+      // on the page, no undo step, the document is not changed
       d.objects[u] = list.filter((x) => x !== o);
       if (S.sel === o.id) S.sel = null;
       const el = $(`.obj[data-id="${o.id}"]`); if (el) el.remove();
@@ -1303,8 +1308,13 @@ function appendDocs(infos) {
   autoOcr();
   requestAnimationFrame(() => ($("#ogrid").scrollTop = $("#ogrid").scrollHeight));
 }
+function realObjects(objects) {      // without boxes picked or added and left unchanged (_fresh)
+  const r = {};
+  for (const [u, list] of Object.entries(objects)) r[u] = list.filter((o) => !o._fresh);
+  return r;
+}
 function payload(d, items = d.items) {
-  return { items: items.map((i) => ({ src: i.src, page: i.page, rot: i.rot, uid: i.uid })), objects: d.objects, forms: d.forms, name: d.name };
+  return { items: items.map((i) => ({ src: i.src, page: i.page, rot: i.rot, uid: i.uid })), objects: realObjects(d.objects), forms: d.forms, name: d.name };
 }
 $("#oExtract").onclick = async () => {
   const d = D(); const sel = selectedItems(d); if (!sel.length) { toast("Select pages."); return; }
