@@ -1440,6 +1440,7 @@ async function settingsDlg() {
         srow(b, "Start with Windows", tgl(s.autostart, async () => { s = await api("/api/settings", { body: { autostart: !s.autostart } }); draw(); }));
         srow(b, "Keep in tray when closed", tgl(s.close_to_tray, async () => { s = await api("/api/settings", { body: { close_to_tray: !s.close_to_tray } }); draw(); }));
         if (s.is_default) {
+          bar("def", null);                              // "no longer the default" is not true anymore
           const ok = document.createElement("span"); ok.className = "ok isdef";
           ok.innerHTML = `${icon("check")}Default app`;
           srow(b, "PDF app", ok);
@@ -1573,7 +1574,16 @@ async function checkDefault() {
   }
   if (r && r.lost) {
     const b = bar("def", `${icon("alert")}<span>PDFactory is no longer the default PDF app.</span><button>Restore</button><button class="sq ghost" aria-label="Close">${icon("x")}</button>`, "red");
-    $$("button", b)[0].onclick = () => api("/api/default-app", { body: {} });
+    $$("button", b)[0].onclick = async () => {        // the bar goes away once Windows reports PDFactory as default
+      await api("/api/default-app", { body: {} });
+      clearInterval(S.barWatch);
+      const t0 = Date.now();
+      S.barWatch = setInterval(async () => {
+        if (!b.isConnected || Date.now() - t0 > 300000) { clearInterval(S.barWatch); return; }
+        const c = await api("/api/default-check").catch(() => null);
+        if (c && c.is_default) { clearInterval(S.barWatch); bar("def", null); }
+      }, 1500);
+    };
     $$("button", b)[1].onclick = () => b.remove();
   }
 }

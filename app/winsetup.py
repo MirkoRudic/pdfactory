@@ -320,6 +320,47 @@ def current_default() -> str:
     return ""
 
 
+def keep_adobe_off():
+    """PDFactory is the default: Adobe Acrobat / Reader must not take .pdf back when it starts or updates.
+    Adobe's own switch (helpx.adobe.com/acrobat/kb/disable-prompt-to-make-acrobat-my-default.html):
+    HKCU\\Software\\Adobe\\<product>\\<version>\\AVAlert\\cCheckbox, DWORD iAppDoNotTakePDFOwnershipAtLaunch = 1
+    (on Windows 10 also ...Win10). Measured 3.12.2026: the workshop computer had .pdf back in Acrobat."""
+    if not WIN:
+        return []
+    import winreg
+    done = []
+    for product in ("Acrobat Reader", "Adobe Acrobat"):
+        try:
+            pk = winreg.OpenKey(winreg.HKEY_CURRENT_USER, rf"Software\Adobe\{product}")
+        except OSError:
+            continue
+        with pk:
+            versions, i = [], 0
+            while True:
+                try:
+                    versions.append(winreg.EnumKey(pk, i))
+                except OSError:
+                    break
+                i += 1
+        for v in versions:
+            path = rf"Software\Adobe\{product}\{v}\AVAlert\cCheckbox"
+            try:
+                with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as k:
+                    for name in ("iAppDoNotTakePDFOwnershipAtLaunch", "iAppDoNotTakePDFOwnershipAtLaunchWin10"):
+                        try:
+                            cur = winreg.QueryValueEx(k, name)[0]
+                        except OSError:
+                            cur = None
+                        if cur != 1:
+                            winreg.SetValueEx(k, name, 0, winreg.REG_DWORD, 1)
+                            done.append(f"{product} {v} {name}")
+            except OSError as e:
+                log.warning("Adobe %s %s: %s", product, v, e)
+    if done:
+        log.info("Adobe will not take .pdf back: %s", ", ".join(done))
+    return done
+
+
 def is_default() -> bool:
     cur = current_default()
     ok = cur == PROGID or "pdfactory" in cur.lower()   # also "Applications\\PDFactory.exe" ("Open with")

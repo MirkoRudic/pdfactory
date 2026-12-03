@@ -470,6 +470,11 @@ def default_check():
     if now != s.get("was_default"):
         s["was_default"] = now
         settings.save(s)
+    if now:
+        try:
+            winsetup.keep_adobe_off()
+        except Exception as e:
+            log.warning("Adobe switch: %s", e)
     ask = (DATA / "ask_default").exists()          # installer option "Make PDFactory the default": asked inside the app
     if ask and now:
         (DATA / "ask_default").unlink(missing_ok=True)
