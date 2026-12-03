@@ -56,6 +56,7 @@ app.state.quit = None
 app.state.stop = None
 app.state.show = None         # own window (appwindow): bring it forward / is it shown
 app.state.visible = None
+app.state.notify = None       # launcher: Windows notification from the tray icon (title, text)
 ASK_QUIT = False               # tray menu "Quit": the window asks for confirmation (P4)
 SEEN = {"t": 0.0}               # last poll of an open app window (V5: updates install only when no window is open)
 INBOX: list[dict] = []          # files opened from outside (double click on a PDF) waiting for the window
@@ -185,7 +186,7 @@ def inbox(dirty: int = 0):
             docs.append(src.info())
         except pdfops.UserError as e:
             errors.append(f"{Path(it['path']).name}: {e}")
-    return {"docs": docs, "errors": errors, "askQuit": ask, "pid": os.getpid()}
+    return {"docs": docs, "errors": errors, "askQuit": ask, "pid": os.getpid(), "lostDefault": LOST["v"]}
 
 
 @app.get("/api/recent")
@@ -606,8 +607,44 @@ def _auto_update():
         time.sleep(60)
 
 
+LOST = {"v": False, "told": False}    # another program took .pdf while PDFactory runs (_watch_default)
+
+
+def _taker(progid: str) -> str:
+    p = (progid or "").lower()
+    return "Adobe Acrobat" if "acro" in p else ("Microsoft Edge" if "edge" in p or "appx" in p else "Another app")
+
+
+def _watch_default():
+    """While PDFactory runs (also next to the clock), it notices within minutes when another program (Adobe after
+    an update) takes .pdf: a bar in the open window, or a Windows notification when no window is open (O1).
+    Windows lets only the user choose the default, so the click opens Windows' own choice (P10)."""
+    time.sleep(30)
+    while True:
+        try:
+            was = settings.load().get("was_default")
+            now = winsetup.is_default()
+            if now:
+                LOST.update(v=False, told=False)
+                try:
+                    winsetup.keep_adobe_off()
+                except Exception as e:
+                    log.warning("Adobe switch: %s", e)
+            elif was and not LOST["v"]:
+                taker = _taker(winsetup.current_default())
+                log.warning("%s took .pdf (now: %s)", taker, winsetup.current_default())
+                LOST["v"] = True
+                if not _window_open() and app.state.notify and not LOST["told"]:
+                    LOST["told"] = True
+                    app.state.notify("PDFactory", f"{taker} took over PDF files. Click to make PDFactory the default again.")
+        except Exception:
+            log.exception("default watch")
+        time.sleep(180)
+
+
 if winsetup.WIN:
     threading.Thread(target=_auto_update, name="auto-update", daemon=True).start()
+    threading.Thread(target=_watch_default, name="default-watch", daemon=True).start()
 
 
 def hard_exit():

@@ -280,6 +280,31 @@ def install():
     log.info("installed")
 
 
+def tray_notify(icon, web, show):
+    """O1: Windows notification from the tray icon; a click opens Windows' "Open with" choice (the only
+    notification is "another program took over PDF files"). pystray does not report the click, so the
+    NIN_BALLOONUSERCLICK message is handled here."""
+    import winsetup
+    web.state.notify = lambda title, text: icon.notify(text, title)
+    try:
+        from pystray._util import win32
+        prev = icon._message_handlers.get(win32.WM_NOTIFY)
+
+        def on_notify(wparam, lparam):
+            if (lparam & 0xFFFF) == 0x405:          # NIN_BALLOONUSERCLICK
+                log.info("notification clicked: choose the default PDF app")
+                try:
+                    show()
+                except Exception:
+                    pass
+                winsetup.open_default_apps()
+                return 0
+            return prev(wparam, lparam) if prev else 0
+        icon._message_handlers[win32.WM_NOTIFY] = on_notify
+    except Exception as e:
+        log.warning("notification click not available: %s", e)
+
+
 def own_window(flags, pystray, Image, web, hard_exit):
     """The app's own window (appwindow, WebView2): X asks before closing, or hides to the tray (Settings)."""
     import appwindow
@@ -313,6 +338,7 @@ def own_window(flags, pystray, Image, web, hard_exit):
     web.state.stop = lambda: (icon.stop(), appwindow.destroy(), hard_exit())   # update: the new version opens its window
     web.state.show = appwindow.show
     web.state.visible = appwindow.visible
+    tray_notify(icon, web, appwindow.show)
     icon.run_detached()
     appwindow.run(URL, TITLE, APP_DIR / "assets" / "pdfactory.ico", DATA / "webview",
                   hidden="--tiho" in flags, closing=closing)
@@ -423,6 +449,7 @@ def main():
             pystray.MenuItem("Open PDFactory", lambda i, _: (focus_window() or open_window()), default=True),
             pystray.MenuItem("Quit", ask_quit)))
         web.state.quit = lambda: quit_all(icon)
+        tray_notify(icon, web, lambda: focus_window() or open_window())
 
         def watch_window():
             """X on the window: Edge just closes it, the server cannot tell. When no app window has been

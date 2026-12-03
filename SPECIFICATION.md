@@ -23,6 +23,7 @@ Windows 10/11 korisnik bez tehničkog znanja: ne zna za Python, git ni portove, 
 - Dvoklik na PDF (kad je podrazumevani) → fajl se otvori u PDFactory; ako app već radi, otvori se u istom prozoru.
 - Ime i ikonica u Windows-u su „PDFactory“ (nikad „Python“). PDF fajlovi imaju svoju ikonicu: bela strana, crvena ivica, fabrika sa „PDF“.
 - Settings → Windows → „Set as default“ → Windows prozor „How do you want to open this file?“ (PDFactory + „Always use this app“) se otvori **ispred** app (Windows 10 i 11; ako ga Windows ne otvori, otvore se podešavanja); posle izbora Settings sam pokaže „PDFactory is the default“.
+- Dok PDFactory radi (i pored sata), na ~3 minuta proverava da li je i dalje podrazumevani. Drugi program uzme .pdf → u otvorenom prozoru traka (ispod); bez otvorenog prozora Windows obaveštenje „Adobe Acrobat took over PDF files. Click to make PDFactory the default again.“ (jednom po promeni); klik otvori Windows izbor sa PDFactory u listi.
 - Neki drugi program (npr. Adobe posle ažuriranja) uzme .pdf → pri otvaranju PDFactory traka „PDFactory is no longer the default PDF app“ + Restore. Posle izbora u Windows prozoru traka sama nestane (i kad se otvore Settings, a PDFactory je podrazumevani).
 - Dok je PDFactory podrazumevani, Adobe Acrobat / Reader dobija svoje podešavanje „ne uzimaj PDF pri pokretanju“ (Adobe-ov ključ u registru, samo za ovog korisnika), da sam ne vrati .pdf sebi.
 - Server se ne pokrene za 15 s → fajl se otvori u Edge-u, da korisnik ne ostane bez ičega.

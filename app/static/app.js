@@ -1763,6 +1763,7 @@ async function pollInbox() {
     if (r.pid && S.pid && r.pid !== S.pid) { persist(); location.reload(); return; }
     if (r.errors.length) vd.message(r.errors.join("\n"));
     if (r.askQuit) quit(r.askQuit === "close");
+    if (r.lostDefault && !$("#def")) checkDefault();          // another program took .pdf while the window is open
   } catch (e) { /* server restarting */ }
   setTimeout(pollInbox, 1200);
 }
