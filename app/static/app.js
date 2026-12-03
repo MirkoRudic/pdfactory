@@ -1361,27 +1361,41 @@ async function printDlg() {
   if (!pr.available) { await vd.message("Printing works only on Windows."); return; }
   if (!pr.printers.length) { await vd.message("No printer found."); return; }
   const o = { printer: pr.default || pr.printers[0], pages: "", copies: 1, gray: false, duplex: false, fit: true, perSheet: 1 };
+  const drv = new Set(pr.driver || []);
   const it = d.items[d.curPage || 0];
   const res = await modal("Print", (body) => {
     body.innerHTML = `<div class="pr"><div class="pr-prev"><img alt="" src="${pageImgUrl(it, 300)}"></div><div class="pr-opts"></div></div>`;
     const P = $(".pr-opts", body);
     const pb = document.createElement("button"); pb.className = "sel-btn";
     const showP = () => (pb.innerHTML = `<span>${esc(o.printer)}</span>${icon("down")}`); showP();
-    pb.onclick = () => openMenu(pb, pr.printers.map((n) => ({ label: n, on: n === o.printer, fn: () => { o.printer = n; showP(); } })));
-    P.appendChild(pb);
+    pb.onclick = () => openMenu(pb, pr.printers.map((n) => ({ label: n, on: n === o.printer, fn: () => { o.printer = n; showP(); showD(); } })));
+    // the driver's own window: presets (sublimation paper, colour profile) exist only there
+    const db = document.createElement("button"); db.className = "sel-btn drv-btn";
+    const showD = () => {
+      const on = drv.has(o.printer);
+      db.innerHTML = `<span>Printer settings${on ? " (custom)" : ""}</span>${icon("settings")}`;
+      cs.style.display = ds.style.display = on ? "none" : "";      // colour and sides come from the driver then
+    };
+    db.onclick = async () => {
+      const r = await api("/api/print/properties", { body: { printer: o.printer } }).catch(() => null);
+      if (r && r.ok) { drv.add(o.printer); showD(); }
+    };
+    const pr2 = row(2); pr2.append(pb, db); P.appendChild(pr2);
     const r = row(2);
     const f1 = document.createElement("label"); f1.className = "field"; f1.innerHTML = "Pages<input placeholder=\"all\">";
     $("input", f1).oninput = (e) => (o.pages = e.target.value);
     const f2 = document.createElement("label"); f2.className = "field"; f2.innerHTML = "Copies<input value=\"1\">";
     $("input", f2).oninput = (e) => (o.copies = Math.max(1, parseInt(e.target.value) || 1));
     r.append(f1, f2); P.appendChild(r);
-    P.appendChild(seg([["Color", false], ["Black & white", true]], o.gray, (v) => (o.gray = v)));
-    P.appendChild(seg([["One-sided", false], ["Two-sided", true]], o.duplex, (v) => (o.duplex = v)));
+    const cs = seg([["Color", false], ["Black & white", true]], o.gray, (v) => (o.gray = v)); P.appendChild(cs);
+    const ds = seg([["One-sided", false], ["Two-sided", true]], o.duplex, (v) => (o.duplex = v)); P.appendChild(ds);
+    showD();
     P.appendChild(seg([["Fit", true], ["Actual size", false]], o.fit, (v) => (o.fit = v)));
     P.appendChild(seg([["1 per sheet", 1], ["2 per sheet", 2]], o.perSheet, (v) => (o.perSheet = v)));
   }, [{ label: "Cancel", value: false }, { label: "Print", value: true, cls: "primary" }]);
   if (!res) return;
   if (o.pages.trim().toLowerCase() === "ova") o.pages = String((d.curPage || 0) + 1);
+  o.driver = drv.has(o.printer);
   const r = await safe(() => api("/api/print", { body: { ...payload(d), options: o } })); if (!r) return;
   const prog = showProgress("Printing…");
   for (;;) {

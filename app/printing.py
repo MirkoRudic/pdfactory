@@ -1,5 +1,6 @@
-"""Printing on Windows through GDI (pywin32). The app shows its own print window (UI4);
-Windows print dialogs are never opened."""
+"""Printing on Windows through GDI (pywin32). The app shows its own print window (UI4). The one Windows
+window it opens on request is the printer driver's own settings ("Printer settings"): presets such as
+sublimation paper and colour profiles exist only there."""
 import io
 import sys
 import threading
@@ -10,6 +11,7 @@ import applog
 
 log = applog.get("print")
 JOBS: dict[str, dict] = {}
+DRIVER: dict = {}      # printer name -> DEVMODE chosen in the driver's own window (until PDFactory quits)
 
 
 def available() -> bool:
@@ -35,6 +37,25 @@ def printers() -> dict:
     return {"printers": names, "default": default}
 
 
+def properties(name: str, owner=None) -> bool:
+    """Opens the printer driver's settings window (DocumentProperties with DM_IN_PROMPT), starting from what
+    was chosen last time. OK keeps the result for the next prints on that printer. Returns True on OK."""
+    import win32con
+    import win32print
+    h = win32print.OpenPrinter(name)
+    try:
+        dm = DRIVER.get(name) or win32print.GetPrinter(h, 2)["pDevMode"]
+        mode = win32con.DM_IN_BUFFER | win32con.DM_OUT_BUFFER | win32con.DM_IN_PROMPT
+        ret = win32print.DocumentProperties(owner or 0, h, name, dm, dm, mode)
+    finally:
+        win32print.ClosePrinter(h)
+    if ret == 1:                                   # IDOK
+        DRIVER[name] = dm
+        log.info("printer settings chosen for %s", name)
+        return True
+    return False
+
+
 def start(job_id: str, doc: fitz.Document, opts: dict):
     JOBS[job_id] = {"state": "radi", "done": 0, "total": doc.page_count, "error": None}
     threading.Thread(target=_run, args=(job_id, doc, opts), name="stampa", daemon=True).start()
@@ -49,12 +70,19 @@ def _run(job_id, doc, o):
         import win32ui
         from PIL import Image, ImageWin
         name = o["printer"]
-        h = win32print.OpenPrinter(name)
-        try:
-            dm = win32print.GetPrinter(h, 2)["pDevMode"]
-        finally:
-            win32print.ClosePrinter(h)
-        if dm is not None:
+        own = name in DRIVER and o.get("driver")
+        if own:                                     # the driver's own settings: colour, sides, paper come from there
+            dm = DRIVER[name]
+        else:
+            h = win32print.OpenPrinter(name)
+            try:
+                dm = win32print.GetPrinter(h, 2)["pDevMode"]
+            finally:
+                win32print.ClosePrinter(h)
+        if dm is not None and own:
+            dm.Copies = 1
+            dm.Fields |= win32con.DM_COPIES
+        elif dm is not None:
             dm.Copies = 1
             dm.Color = 1 if o.get("gray") else 2                  # DMCOLOR_MONOCHROME / COLOR
             dm.Duplex = 2 if o.get("duplex") else 1               # DMDUP_VERTICAL (long edge) / SIMPLEX

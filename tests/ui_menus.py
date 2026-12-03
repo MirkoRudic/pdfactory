@@ -34,16 +34,19 @@ def main():
 
         # Print dialog → printer list (was under the dialog until 0.6.3)
         pg.evaluate("setTimeout(() => printDlg(), 0)")
-        pg.wait_for_selector(".vd-overlay .sel-btn")
-        pg.click(".vd-overlay .sel-btn")
+        pg.wait_for_selector(".vd-overlay .sel-btn >> nth=0")
+        pg.click(".vd-overlay .sel-btn >> nth=0")
         pg.wait_for_selector(".menu .mi")
         fails += ["print: " + c for c in covered(pg, ".menu .mi")]
         try:
             pg.locator(".menu .mi", has_text="HP LaserJet").click(timeout=3000)
-            if "HP LaserJet" not in pg.locator(".vd-overlay .sel-btn").inner_text():
+            if "HP LaserJet" not in pg.locator(".vd-overlay .sel-btn").first.inner_text():
                 fails.append("print: picking another printer did not change the choice")
         except Exception as e:
             fails.append("print: cannot click a printer in the list (%s)" % str(e).splitlines()[0])
+        fails += ["print: " + c for c in covered(pg, ".vd-overlay .drv-btn")]
+        if __import__("os").environ.get("SHOT"):
+            pg.locator(".vd-overlay .vd-card").screenshot(path=__import__("os").environ["SHOT"])
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(300)
 

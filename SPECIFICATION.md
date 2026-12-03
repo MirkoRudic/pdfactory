@@ -72,6 +72,7 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 - Save je aktivno samo kad dokument ima izmene (ili je nov, još nesačuvan fajl).
 - Ctrl+S / Save → upiše se u isti fajl; prethodna verzija ide u rezervu (poslednjih 20). Save as → standardni Windows prozor.
 - Štampa (Ctrl+P) → sopstveni prozor u app: štampač, strane, broj kopija, boja/sivo, obostrano, 1 ili 2 strane po listu, uklopi ili stvarna veličina. Napredak se vidi u prozoru.
+- Štampa → „Printer settings“ → prozor drajvera štampača (preseti, papir za sublimaciju, kolor profil), ispred PDFactory. OK → za taj štampač važe ta podešavanja dok se PDFactory ne ugasi (dugme piše „Printer settings (custom)“); boja i obostrano se tada ne biraju u PDFactory, nego ih određuje drajver.
 
 ## 7. Settings
 

@@ -401,7 +401,21 @@ def printers():
     if last in r["printers"]:
         r["default"] = last
     r["available"] = printing.available()
+    r["driver"] = sorted(printing.DRIVER)          # printers with settings chosen in the driver's window
     return r
+
+
+@app.post("/api/print/properties")
+def print_properties(body: dict = Body(...)):
+    """The printer driver's own settings window (presets, paper, colour profile), in front of PDFactory."""
+    if not printing.available():
+        return err("Printing works only on Windows with pywin32.")
+    try:
+        ok = printing.properties(body.get("printer", ""), winsetup._owner())
+    except Exception:
+        log.exception("printer settings")
+        return err("The printer settings could not be opened.")
+    return {"ok": ok}
 
 
 @app.post("/api/print")
