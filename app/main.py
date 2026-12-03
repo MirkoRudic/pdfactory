@@ -612,7 +612,11 @@ LOST = {"v": False, "told": False}    # another program took .pdf while PDFactor
 
 def _taker(progid: str) -> str:
     p = (progid or "").lower()
-    return "Adobe Acrobat" if "acro" in p else ("Microsoft Edge" if "edge" in p or "appx" in p else "Another app")
+    for key, name in (("acro", "Adobe Acrobat"), ("chrome", "Google Chrome"), ("edge", "Microsoft Edge"),
+                      ("appx", "Microsoft Edge"), ("firefox", "Firefox"), ("foxit", "Foxit")):
+        if key in p:
+            return name
+    return "Another app"
 
 
 def _watch_default():
