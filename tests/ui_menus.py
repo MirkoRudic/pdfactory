@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).parent))
 from uitest import covered, sample_pdf, serve  # noqa: E402
 
-PRINTERS = {"available": True, "printers": ["EPSON L1800 Series", "HP LaserJet", "Microsoft Print to PDF"],
+PRINTERS = {"available": True, "printers": ["EPSON L1800 Series", "HP LaserJet", "Microsoft Print to PDF",
+                                          "EPSONE3A23F (L8050 Series) na mreži radionice"],
             "default": "EPSON L1800 Series"}
 
 
@@ -45,6 +46,13 @@ def main():
         except Exception as e:
             fails.append("print: cannot click a printer in the list (%s)" % str(e).splitlines()[0])
         fails += ["print: " + c for c in covered(pg, ".vd-overlay .drv-btn")]
+        # UI1: a long printer name wraps, it is never cut with "…" (0.6.6)
+        pg.click(".vd-overlay .sel-btn >> nth=0")
+        pg.locator(".menu .mi", has_text="L8050").click()
+        cut = pg.evaluate("""() => [...document.querySelectorAll('.vd-overlay .sel-btn span, .vd-overlay .sel-btn')]
+            .filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right >
+                         e.closest('.vd-card').getBoundingClientRect().right).map(e => e.textContent.trim())""")
+        fails += ["print: long printer name cut: " + c for c in cut]
         if __import__("os").environ.get("SHOT"):
             pg.locator(".vd-overlay .vd-card").screenshot(path=__import__("os").environ["SHOT"])
         pg.keyboard.press("Escape")

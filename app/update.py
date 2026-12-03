@@ -1,4 +1,4 @@
-"""VAJB update 1.2 - update from inside the app via git (RULES.md V2, V3). Based on Ghostcut update.py.
+"""VAJB update 1.4 - update from inside the app via git (RULES.md V2, V3). Based on Ghostcut update.py.
 
     import update
     update.init(APP_DIR, version_file="app/version.py", launcher="myapp.pyw")
@@ -12,6 +12,7 @@ Only app code changes; data/ is in .gitignore and is never touched.
 import re
 import shutil
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -31,7 +32,9 @@ def init(app_dir, version_file="version.py", launcher="app.pyw"):
 
 
 def git_exe():
-    for c in (shutil.which("git"), r"C:\Program Files\Git\cmd\git.exe", r"C:\Program Files (x86)\Git\cmd\git.exe"):
+    import os
+    user = str(Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Git" / "cmd" / "git.exe")  # 1.4: install without admin
+    for c in (shutil.which("git"), r"C:\Program Files\Git\cmd\git.exe", r"C:\Program Files (x86)\Git\cmd\git.exe", user):
         if c and Path(c).exists():
             return c
     return None
@@ -64,6 +67,9 @@ def check():
 def pull():
     _, before = git("rev-parse", "HEAD")
     code, out = git("pull", "--ff-only", timeout=300)
+    if code and "multiple branches" in out:  # 1.3: the hourly check's fetch ran at the same moment (FETCH_HEAD)
+        time.sleep(3)
+        code, out = git("pull", "--ff-only", timeout=300)
     if code:
         log.error("pull failed: %s", out[-500:])
         return {"ok": False, "out": out}
