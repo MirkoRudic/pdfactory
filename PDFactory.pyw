@@ -247,14 +247,27 @@ def alive():
 
 
 def stop_old():
+    """Restart after an update. The old process must go even when it hangs while closing (0.6.6 on the laptop:
+    appwindow 1.0 destroy() hung, the old server stayed up without a window and the new one never started)."""
+    h = health() or {}
     try:
         post("api/shutdown", {"keep_window": True})   # restart: the open window stays and reloads
     except Exception:
         pass  # old server not running or not answering: the port check below decides
-    for _ in range(50):
+    for _ in range(75):
         if not alive():
             return True
         time.sleep(0.2)
+    pid = h.get("pid")
+    if pid and pid != os.getpid() and sys.platform == "win32":
+        log.warning("old server (pid %s) did not stop in 15 s: ending it", pid)
+        subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True,   # no /T: we are its child
+                       creationflags=0x08000000)
+        for _ in range(25):
+            if not alive():
+                return True
+            time.sleep(0.2)
+    log.error("old server still answers: restart gave up")
     return False
 
 

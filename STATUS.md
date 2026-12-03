@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.7 (3.12.): restart posle ažuriranja ugasi stari proces i kad visi pri zatvaranju (laptop 3.12: 0.6.5 → 0.6.6 app se ugasila i nije upalila; verovatno appwindow 1.0 destroy, nije potvrđeno iz dnevnika).
 - 0.6.6 (3.12.): ikonica na traci je PDFactory, ne Python (appwindow 1.3: svoj AppUserModelID + WM_SETICON; razvojna kopija radi kroz pythonw osnovnog Python-a); dugačko ime štampača se prelama, ne skraćuje sa „…“ (UI1).
 - 0.6.5 (3.12.): Print → „Printer settings“ otvara podešavanja drajvera (preseti za sublimaciju); nije provereno na Windows-u.
 - 0.6.4 (3.12.): obaveštenje imenuje i Chrome; test `tests/ui_menus.py` (meni vidljiv i iz dijaloga).
