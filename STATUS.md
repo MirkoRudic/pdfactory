@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.3 (3.12.): izbor štampača u Print se otvara (meni je bio iza dijaloga).
 - 0.6.2 (3.12.): app na 3 min proverava da li je podrazumevani; kad Adobe uzme .pdf, traka ili Windows obaveštenje sa izborom jednim klikom.
 - 0.6.1 (3.12.): traka „no longer the default“ nestaje posle Restore; Adobe ne uzima .pdf pri pokretanju (Adobe-ov ključ).
 - 0.6.0 (30.11.): sopstveni prozor (WebView2); proveren na laptopu, računar u radionici čeka tiho ažuriranje.
