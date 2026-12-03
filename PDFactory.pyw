@@ -246,6 +246,22 @@ def alive():
         return False
 
 
+def port_free():
+    """The old server may stop answering /health before it lets go of the port (3.12 on the laptop: the new server
+    then failed with WinError 10048 and nothing was left running). Only a free port means it is gone."""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if sys.platform == "win32":
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        s.bind(("127.0.0.1", PORT))
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
 def stop_old():
     """Restart after an update. The old process must go even when it hangs while closing (0.6.6 on the laptop:
     appwindow 1.0 destroy() hung, the old server stayed up without a window and the new one never started)."""
@@ -255,7 +271,7 @@ def stop_old():
     except Exception:
         pass  # old server not running or not answering: the port check below decides
     for _ in range(75):
-        if not alive():
+        if port_free():
             return True
         time.sleep(0.2)
     pid = h.get("pid")
@@ -264,10 +280,10 @@ def stop_old():
         subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True,   # no /T: we are its child
                        creationflags=0x08000000)
         for _ in range(25):
-            if not alive():
+            if port_free():
                 return True
             time.sleep(0.2)
-    log.error("old server still answers: restart gave up")
+    log.error("port %s still taken: restart gave up", PORT)
     return False
 
 

@@ -1500,13 +1500,14 @@ async function settingsDlg() {
       const st = $(".ver-st", info);
       let vb = null;
       const paint = () => {                     // state of the last check, automatic or by hand
-        const u = S.upd; if (!u) { st.innerHTML = '<span class="muted">Checking…</span>'; return; }
-        const nova = u.r.ok && (u.r.behind || u.r.restart);
+        const u = S.upd;
+        const nova = !!u && u.r.ok && (u.r.behind || u.r.restart);
+        if (vb) vb.innerHTML = nova ? icon("download") + "Update now" : icon("refresh") + "Check for updates";   // also while checking
+        if (vb) vb.classList.toggle("primary", nova);
+        if (!u) { st.innerHTML = '<span class="muted">Checking…</span>'; return; }
         st.innerHTML = !u.r.ok ? `<span class="muted">Check failed · ${formatTime(u.at)}</span>`
           : nova ? `<span class="accent">New version ${esc(u.r.version || "")}</span><span class="muted">· installs by itself when PDFactory is closed</span>`
           : `<span class="ok">${icon("check")}Up to date</span><span class="muted">· checked ${formatTime(u.at)}</span>`;
-        if (vb) vb.innerHTML = nova ? icon("download") + "Update now" : icon("refresh") + "Check for updates";
-        if (vb) vb.classList.toggle("primary", !!nova);
       };
       if (s.git) {
         vb = btn("", async () => {

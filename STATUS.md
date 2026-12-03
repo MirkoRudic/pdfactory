@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.8 (3.12.): restart posle ažuriranja čeka slobodan port, ne samo da stari server prestane da odgovara (laptop: WinError 10048, nova verzija se nije podigla — dnevnik 23:10 i 23:43); dugme Verzija ima ikonicu i natpis i dok traje provera.
 - 0.6.7 (3.12.): restart posle ažuriranja ugasi stari proces i kad visi pri zatvaranju (laptop 3.12: 0.6.5 → 0.6.6 app se ugasila i nije upalila; verovatno appwindow 1.0 destroy, nije potvrđeno iz dnevnika).
 - 0.6.6 (3.12.): ikonica na traci je PDFactory, ne Python (appwindow 1.3: svoj AppUserModelID + WM_SETICON; razvojna kopija radi kroz pythonw osnovnog Python-a); dugačko ime štampača se prelama, ne skraćuje sa „…“ (UI1).
 - 0.6.5 (3.12.): Print → „Printer settings“ otvara podešavanja drajvera (preseti za sublimaciju); nije provereno na Windows-u.

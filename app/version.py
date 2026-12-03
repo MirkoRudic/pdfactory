@@ -2,7 +2,7 @@
 from pathlib import Path
 
 APP_NAME = "PDFactory"
-VERSION = "0.6.7"
+VERSION = "0.6.8"
 _GIT = Path(__file__).resolve().parent
 
 
