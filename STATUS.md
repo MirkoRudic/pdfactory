@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.11 (4.12.): komande za zum dole levo (Fit page, procenat sa listom, -, klizač, +); broj strane dole desno.
 - 0.6.10 (4.12.): kartica sa imenom fajla se vidi i kad je otvoren samo jedan fajl.
 - 0.6.9 (4.12.): dvoklik na PDF dovodi prozor napred i maksimizuje ga (otvarao se iza drugih prozora); appwindow 1.4.
 - 0.6.8 (3.12.): restart posle ažuriranja čeka slobodan port, ne samo da stari server prestane da odgovara (laptop: WinError 10048, nova verzija se nije podigla — dnevnik 23:10 i 23:43); dugme Verzija ima ikonicu i natpis i dok traje provera.

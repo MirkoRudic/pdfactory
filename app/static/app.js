@@ -226,8 +226,9 @@ function renderFooter() {
   if (!d) { $("#fLeft").textContent = ""; $("#fMid").textContent = ""; return; }
   if (S.mode === "pages") $("#fLeft").textContent = `${formatNumber(d.items.length)} pages · ${formatNumber(d.osel.size)} selected`;
   else $("#fLeft").textContent = `Page ${formatNumber((d.curPage || 0) + 1)} of ${formatNumber(d.items.length)}`;
-  $("#zVal").textContent = formatPercent(S.zoom);
-  $$(".bottom .fright button").forEach((b) => (b.disabled = S.mode === "pages"));
+  $("#zTxt").textContent = formatPercent(S.zoom);
+  $("#zSlide").value = zoomToSlider(S.zoom);
+  $$(".bottom .fzoom button, .bottom .fzoom input").forEach((b) => (b.disabled = S.mode === "pages"));
 }
 function setMode(m) {
   if (!D()) return;
@@ -1671,8 +1672,11 @@ $("#bUndo").onclick = () => undo(); $("#bRedo").onclick = () => undo(true);
 $("#bSettings").onclick = settingsDlg;
 $("#bQuit").onclick = quit;
 $("#zIn").onclick = () => setZoom(S.zoom * 1.15);
-$("#z100").onclick = () => setZoom(1);
+$("#zFit").onclick = () => setZoom(1, "auto");
 $("#zOut").onclick = () => setZoom(S.zoom / 1.15);
+// slider: 25%..400% on a log scale, so 100% sits in the middle and every step feels the same
+function zoomToSlider(z) { return Math.round(Math.log(z / 0.25) / Math.log(16) * 1000); }
+$("#zSlide").addEventListener("input", (e) => setZoom(0.25 * Math.pow(16, e.target.value / 1000)));
 $("#zVal").onclick = () => openMenu($("#zVal"), [
   { label: "Auto", on: S.fit === "auto", fn: () => setZoom(1, "auto") },
   { label: "Fit width", on: S.fit === "width", fn: () => setZoom(1, "width") },
