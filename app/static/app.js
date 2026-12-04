@@ -210,7 +210,7 @@ function renderChrome() {
   $("#bSave").disabled = !d || (!d.dirty && !!d.path);      // active only with changes (or a new file not saved yet)
   $("#bUndo").disabled = !d || !d.hist.length; $("#bRedo").disabled = !d || !d.fut.length;   // undo for every mode
   const tabs = $("#tabs");
-  tabs.hidden = S.docs.length < 2;
+  tabs.hidden = !S.docs.length;          // the tab with the file name stays even with one open file (Mirko, 4.12.2026)
   tabs.innerHTML = "";
   for (const x of S.docs) {
     const b = document.createElement("button");
