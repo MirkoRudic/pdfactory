@@ -715,10 +715,10 @@ def close_decision() -> str:
 
 
 @app.post("/api/show")
-def show_window():
-    """A second start (double click on a PDF, the shortcut) brings the own window forward."""
+def show_window(body: dict = Body(default={})):
+    """A second start (double click on a PDF, the shortcut) brings the own window forward; a PDF also maximizes it."""
     if app.state.show:
-        app.state.show()
+        app.state.show(maximize=bool(body.get("maximize")))
         return {"ok": True}
     return {"ok": False}
 

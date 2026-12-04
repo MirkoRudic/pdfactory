@@ -87,14 +87,16 @@ def app_windows():
     return found
 
 
-def focus_window():
+def focus_window(maximize=False):
     try:
         import ctypes
         u = ctypes.windll.user32
         w = app_windows()
         if not w:
             return False
-        if u.IsIconic(w[0]):
+        if maximize:
+            u.ShowWindow(w[0], 3)          # SW_MAXIMIZE (a PDF was opened)
+        elif u.IsIconic(w[0]):
             u.ShowWindow(w[0], 9)          # SW_RESTORE
         u.SetForegroundWindow(w[0])
         return True
@@ -422,11 +424,18 @@ def main():
             except Exception:
                 log.exception("open-external")
         if "--tiho" not in flags:
+            # Windows gave this start (double click) the right to take focus: pass it to the running app,
+            # otherwise its window opens behind the current one (4.12.2026)
             try:
-                shown = post("api/show").get("ok")       # own window (appwindow) of the running app
+                import appwindow
+                appwindow.allow_foreground(h.get("pid"))
+            except Exception:
+                log.exception("allow foreground")
+            try:
+                shown = post("api/show", {"maximize": bool(path)}).get("ok")   # own window (appwindow) of the running app
             except Exception:
                 shown = False
-            if not shown and not focus_window():
+            if not shown and not focus_window(maximize=bool(path)):
                 open_window()
         return
     try:
