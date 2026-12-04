@@ -197,7 +197,12 @@ body.tool-text .ol, body.tool-mark .ol, body.tool-shape .ol { cursor: crosshair;
   font-size: 12px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-bottom: 2px solid var(--accent);
   border-radius: 6px; box-sizing: border-box; }
 .zval .icon { width: 14px; height: 14px; color: var(--muted); }
-.bottom input#zSlide { padding: 0; border: 0; background: none; box-shadow: none; flex: 1; min-width: 80px; max-width: 160px; height: 28px; margin: 0 2px; accent-color: var(--accent); cursor: pointer; }
+.bottom input#zSlide { -webkit-appearance: none; appearance: none; padding: 0; border: 0; background: none; box-shadow: none;
+  flex: 1; min-width: 80px; max-width: 160px; height: 28px; margin: 0 2px; cursor: pointer; }
+#zSlide::-webkit-slider-runnable-track { height: 3px; border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--zp, 50%), var(--border) var(--zp, 50%)); }
+#zSlide::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%;
+  background: var(--accent); border: 0; }
 #zSlide:disabled, .zval:disabled { opacity: .45; cursor: default; }
 
 /* dialogs (bigger than vd) */

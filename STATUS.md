@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.12 (4.12.): zum dole desno, tanji klizač; broj strane dole levo.
 - 0.6.11 (4.12.): komande za zum dole levo (Fit page, procenat sa listom, -, klizač, +); broj strane dole desno.
 - 0.6.10 (4.12.): kartica sa imenom fajla se vidi i kad je otvoren samo jedan fajl.
 - 0.6.9 (4.12.): dvoklik na PDF dovodi prozor napred i maksimizuje ga (otvarao se iza drugih prozora); appwindow 1.4.

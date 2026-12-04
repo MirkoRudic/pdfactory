@@ -228,6 +228,7 @@ function renderFooter() {
   else $("#fLeft").textContent = `Page ${formatNumber((d.curPage || 0) + 1)} of ${formatNumber(d.items.length)}`;
   $("#zTxt").textContent = formatPercent(S.zoom);
   $("#zSlide").value = zoomToSlider(S.zoom);
+  $("#zSlide").style.setProperty("--zp", zoomToSlider(S.zoom) / 10 + "%");   // filled part of the track
   $$(".bottom .fzoom button, .bottom .fzoom input").forEach((b) => (b.disabled = S.mode === "pages"));
 }
 function setMode(m) {
