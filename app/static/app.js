@@ -1671,7 +1671,7 @@ $("#bSaveMenu").onclick = () => {
 $("#bPrint").onclick = printDlg;
 $("#bUndo").onclick = () => undo(); $("#bRedo").onclick = () => undo(true);
 $("#bSettings").onclick = settingsDlg;
-$("#bQuit").onclick = quit;
+$("#bQuit").onclick = () => quit();   // not `quit`: the click event would arrive as fromClose and skip the question
 $("#zIn").onclick = () => setZoom(S.zoom * 1.15);
 $("#zFit").onclick = () => setZoom(1, "auto");
 $("#zOut").onclick = () => setZoom(S.zoom / 1.15);
