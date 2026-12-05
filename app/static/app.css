@@ -269,3 +269,17 @@ button.link:hover { text-decoration: underline; background: none; }
 .thumb.drop-t { box-shadow: 0 -3px 0 var(--accent); }
 .thumb.drop-b { box-shadow: 0 3px 0 var(--accent); }
 .ctxm button:disabled { opacity: .4; cursor: default; background: transparent; }
+
+/* narrow window (min. 640 px, half of a 1366 screen = 683): the side groups never reach Read / Edit / Pages
+   (QA 05.12 S1: at 640-720 px "Pages" lay under Save and a click wrote over the original). Labels go, the title stays. */
+@media (max-width: 899px) { #bOpen, #bSave { width: 36px; padding: 0; } #bOpen .lbl, #bSave .lbl { display: none; } }
+@media (max-width: 779px) { .mode { width: 40px; padding: 0; } .mode .lbl { display: none; } }
+@media (max-width: 599px) {          /* phone-size: two rows, the modes get their own row with labels */
+  .top { height: auto; grid-template-columns: auto 1fr auto; grid-template-areas: "lead . actions" "modes modes modes";
+    row-gap: 8px; padding: 8px; }
+  .lead { grid-area: lead; } .modes { grid-area: modes; } .actions { grid-area: actions; }
+  .top .hsep { display: none; }
+  .mode { width: auto; padding: 0 14px; } .mode .lbl { display: inline; }
+  .thumbs { display: none; }         /* the page itself needs the width */
+  :root { --panel: 220px; }
+}
