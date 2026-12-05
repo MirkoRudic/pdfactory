@@ -1,6 +1,7 @@
 # STANJE — PDFactory (05.12.2026)
 
 ## Gde smo
+- 0.6.15 (5.12.): QA 05.12 (krug 3) — Pages: traka prati visinu sadržaja, Delete / Split / Extract se mogu kliknuti na uskom prozoru (S2, bio je mrtav klik ispod ~740 px); dugačko ime u nedavnim se prelama, bez bočnog skrola na početnom ekranu.
 - 0.6.14 (5.12.): QA 05.12 (krug 2) — uzak prozor (640–900 px, pola ekrana): dugmad zaglavlja se ne preklapaju (klik na Pages je čuvao fajl); ispod 600 px zaglavlje u dva reda; Save pod „jedan dijalog“ (dvoklik = jedan upis).
 - 0.6.13 (5.12.): QA 05.12 — skok na stranu (Home/End, pretraga) pokazuje vrh strane; Quit pita i bez izmena; dvoklik/prečica ne otvara drugi Print/Settings (dve štampe); oštećen PDF iz dvoklika javlja „damaged file“, ostali se otvore; Settings → Uninstall i gašenje iz ikonice rade (bile 500); localguard 1.1 (tuđa stranica odbijena i za GET); ATTEMPTS dopunjen od 30.11.
 - 0.6.12 (4.12.): zum dole desno, tanji klizač; broj strane dole levo.
@@ -29,6 +30,7 @@
 - Installer `PDFactory-Setup.exe` pravi GitHub Actions na svaki push; gotov fajl na grani `dist`. Deli se drugarima.
 
 ## Otvoreno
+- QA 05.12 svez-2, ostali P2: ime dugmeta na prelaz mišem ispod 780/900 px (SPEC obećava, nema ga); 390 px Settings/Edit/Pages zum odsečeni (ispod min. prozora); dvoklik na Quit zatvara dijalog; test da je link sa tuđe stranice na `/` odbijen; API 500 umesto 400 (page van opsega, show-in-folder bez path).
 - QA 05.12, ostalo (P2): Settings nije u dve kolone (UI12, settingsnav); prazni except u app/winsetup.py, PDFactory.pyw, install.pyw (F10); `/api/open` sa više fajlova gubi dobre kad je jedan oštećen (isti obrazac kao L1, predlog); vidi QUALITY_REPORT.md.
 - Nije potvrđeno na pravom Windows-u: štampa, Windows prozori za otvaranje/čuvanje, installer i deinstalacija, tiho ažuriranje, gašenje Edge „Help me write“.
 - 0.3.6 na drugom računaru: „Update“ ugasio app, verzija ostala ista — uzrok nije utvrđen (od 0.3.8 postoji `setup.log`).

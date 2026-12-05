@@ -66,6 +66,7 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 
 - Prevlačenje → novi redosled. Okretanje, brisanje, izdvajanje u novi PDF, deljenje na izabranim stranama (svaka izabrana strana počinje novi deo; fajl istog imena prvo ide u rezervu), dodavanje drugog PDF-a ili slike.
 - Ctrl+A → izabere sve strane.
+- Traka sa dugmadima na uskom prozoru prelazi u više redova i raste; sva dugmad su uvek iznad mreže strana i mogu se kliknuti.
 
 ## 5. Undo / Redo
 

@@ -32,6 +32,9 @@ Format: datum / verzija — šta je probano → **radi / ne radi / delimično** 
 - 4.12 / 0.6.9 — dvoklik na PDF dok app radi: `appwindow.allow_foreground(pid)` pre `/api/show` i `show(maximize=True)` (SW_MAXIMIZE + SetForegroundWindow uz AttachThreadInput, appwindow 1.4) → **nije potvrđeno** na Windows-u.
 - 5.12 / 0.6.14 — zaglavlje na uskom prozoru: grid `minmax(0,1fr) auto minmax(0,1fr)` bez `@media` → **ne radi** ispod ~850 px (Save preko „Pages“, klik čuvao fajl); natpisi skriveni po širini (900 / 780 px) + dva reda ispod 600 px → **radi** u Chromium-u na 390–1366 px (`tests/ui_header_widths.py`); WebView2 nije proveren.
 
+- 5.12 / 0.6.14 — traka Pages `.obar` fiksne visine 56 px sa `flex-wrap` → **ne radi** ispod ~740 px (drugi red ispod trake, `#ogrid` preko Delete). 0.6.15: `min-height` 56 px + padding 10 px → **radi** u Chromium-u 390–1366 px (`tests/ui_pages_bar.py`).
+- 5.12 / 0.6.14 — nedavni fajlovi `nowrap` u `.start` gridu → bočni skrol na svim širinama (scrollWidth do 2018). 0.6.15: prelom + `minmax(0,1fr)` kolona → **radi**.
+
 ## Restart posle ažuriranja
 - 3.12 / 0.6.6 — laptop, 0.6.5 → 0.6.6: app se ugasila i nova se nije pokrenula. Prva pretpostavka (stari `appwindow.destroy()` 1.0 visi) nije dokazana; u 0.6.8 je iz dnevnika upisan uzrok WinError 10048 (port), isti kao u 0.6.7.
 - 3.12 / 0.6.7 — `stop_old()` čeka da `/health` ćuti do 15 s, pa `taskkill /F /PID` → **ne radi**: 0.6.6 → 0.6.7 ponovo palo; stari server prestane da odgovara na `/health` pre nego što pusti port, novi server pada na WinError 10048 (dnevnik 3.12, 23:10 i 23:43; AGENTS i STATUS 0.6.8).
