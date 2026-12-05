@@ -1,6 +1,7 @@
-# STANJE — PDFactory (27.11.2026)
+# STANJE — PDFactory (05.12.2026)
 
 ## Gde smo
+- 0.6.13 (5.12.): QA 05.12 — skok na stranu (Home/End, pretraga) pokazuje vrh strane; Quit pita i bez izmena; dvoklik/prečica ne otvara drugi Print/Settings (dve štampe); oštećen PDF iz dvoklika javlja „damaged file“, ostali se otvore; Settings → Uninstall i gašenje iz ikonice rade (bile 500); localguard 1.1 (tuđa stranica odbijena i za GET); ATTEMPTS dopunjen od 30.11.
 - 0.6.12 (4.12.): zum dole desno, tanji klizač; broj strane dole levo.
 - 0.6.11 (4.12.): komande za zum dole levo (Fit page, procenat sa listom, -, klizač, +); broj strane dole desno.
 - 0.6.10 (4.12.): kartica sa imenom fajla se vidi i kad je otvoren samo jedan fajl.
@@ -27,6 +28,7 @@
 - Installer `PDFactory-Setup.exe` pravi GitHub Actions na svaki push; gotov fajl na grani `dist`. Deli se drugarima.
 
 ## Otvoreno
+- QA 05.12, ostalo (P2): Settings nije u dve kolone (UI12, settingsnav); prazni except u app/winsetup.py, PDFactory.pyw, install.pyw (F10); `/api/open` sa više fajlova gubi dobre kad je jedan oštećen (isti obrazac kao L1, predlog); vidi QUALITY_REPORT.md.
 - Nije potvrđeno na pravom Windows-u: štampa, Windows prozori za otvaranje/čuvanje, installer i deinstalacija, tiho ažuriranje, gašenje Edge „Help me write“.
 - 0.3.6 na drugom računaru: „Update“ ugasio app, verzija ostala ista — uzrok nije utvrđen (od 0.3.8 postoji `setup.log`).
 - Kod za staro ime (pre 0.4.0) može da se obriše kad sve kopije pređu 0.4.0.
