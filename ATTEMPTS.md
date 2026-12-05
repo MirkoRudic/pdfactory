@@ -30,6 +30,7 @@ Format: datum / verzija — šta je probano → **radi / ne radi / delimično** 
 - 30.11 / 0.6.0 — sopstveni prozor (pywebview 6.2.1 + WebView2, pythonnet 3.2.1) → **radi** na laptopu (Python 3.14): pitanje na X bez nestajanja, dvoklik na PDF u isti prozor, bez Edge menija.
 - 30.11 / 0.6.0 — appwindow 1.0 bez AppUserModelID → **ne radi**: ikonica na traci je Python (venv `PDFactory.exe` pokreće pythonw osnovnog Python-a). 3.12 / 0.6.6 appwindow 1.3 (svoj AppUserModelID + WM_SETICON) → nije zapisano da je potvrđeno.
 - 4.12 / 0.6.9 — dvoklik na PDF dok app radi: `appwindow.allow_foreground(pid)` pre `/api/show` i `show(maximize=True)` (SW_MAXIMIZE + SetForegroundWindow uz AttachThreadInput, appwindow 1.4) → **nije potvrđeno** na Windows-u.
+- 5.12 / 0.6.14 — zaglavlje na uskom prozoru: grid `minmax(0,1fr) auto minmax(0,1fr)` bez `@media` → **ne radi** ispod ~850 px (Save preko „Pages“, klik čuvao fajl); natpisi skriveni po širini (900 / 780 px) + dva reda ispod 600 px → **radi** u Chromium-u na 390–1366 px (`tests/ui_header_widths.py`); WebView2 nije proveren.
 
 ## Restart posle ažuriranja
 - 3.12 / 0.6.6 — laptop, 0.6.5 → 0.6.6: app se ugasila i nova se nije pokrenula. Prva pretpostavka (stari `appwindow.destroy()` 1.0 visi) nije dokazana; u 0.6.8 je iz dnevnika upisan uzrok WinError 10048 (port), isti kao u 0.6.7.

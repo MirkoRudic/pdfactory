@@ -1,6 +1,7 @@
 # STANJE — PDFactory (05.12.2026)
 
 ## Gde smo
+- 0.6.14 (5.12.): QA 05.12 (krug 2) — uzak prozor (640–900 px, pola ekrana): dugmad zaglavlja se ne preklapaju (klik na Pages je čuvao fajl); ispod 600 px zaglavlje u dva reda; Save pod „jedan dijalog“ (dvoklik = jedan upis).
 - 0.6.13 (5.12.): QA 05.12 — skok na stranu (Home/End, pretraga) pokazuje vrh strane; Quit pita i bez izmena; dvoklik/prečica ne otvara drugi Print/Settings (dve štampe); oštećen PDF iz dvoklika javlja „damaged file“, ostali se otvore; Settings → Uninstall i gašenje iz ikonice rade (bile 500); localguard 1.1 (tuđa stranica odbijena i za GET); ATTEMPTS dopunjen od 30.11.
 - 0.6.12 (4.12.): zum dole desno, tanji klizač; broj strane dole levo.
 - 0.6.11 (4.12.): komande za zum dole levo (Fit page, procenat sa listom, -, klizač, +); broj strane dole desno.
