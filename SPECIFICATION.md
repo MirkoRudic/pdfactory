@@ -35,7 +35,7 @@ Windows 10/11 korisnik bez tehničkog znanja: ne zna za Python, git ni portove, 
 - Open (krajnje levo u zaglavlju), Ctrl+O, prevlačenje fajla, nedavni fajlovi na početnom ekranu → dokument se otvori.
 - Oštećen PDF (dvoklik, Open) → poruka „The PDF can't be opened (damaged file).“; ostali fajlovi iz istog dvoklika se otvore.
 - Dvoklik na Open / Save / Print / Settings ili Ctrl+O / Ctrl+P / Ctrl+S dok se dijalog otvara ili je otvoren → i dalje samo jedan dijalog (jedna štampa, jedan upis).
-- Uzak prozor (od 640 px, npr. pola ekrana): dugmad zaglavlja se nikad ne preklapaju; ispod ~900 px Open i Save su samo ikonice, ispod ~780 px i Read / Edit / Pages (ime na prelaz mišem). Ispod 600 px zaglavlje ima dva reda (Read / Edit / Pages u svom redu), bez kolone sličica.
+- Uzak prozor (od 640 px, npr. pola ekrana): dugmad zaglavlja se nikad ne preklapaju; ispod ~900 px Open i Save su samo ikonice, ispod ~780 px i Read / Edit / Pages. Ispod 600 px zaglavlje ima dva reda (Read / Edit / Pages u svom redu), bez kolone sličica.
 - Pri otvaranju zum je „Automatski“: prva strana stane po širini, najviše 100%. Strana je centrirana i vodoravno.
 - 100% iz liste procenta (dole desno) → odmah vraća na 100%. Ctrl+plus / Ctrl+minus uvećava / umanjuje, Ctrl+0 vraća na 100%.
 - Pretraga (Ctrl+F, F3 sledeće) → pogoci istaknuti; pogodak se postavi na sredinu prozora.
