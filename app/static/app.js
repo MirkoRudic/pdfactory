@@ -1668,10 +1668,10 @@ async function oneDialog(fn) {
 }
 $$(".mode").forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 $("#bOpen").onclick = $("#bOpen2").onclick = () => oneDialog(pickOpen);
-$("#bSave").onclick = () => save(false);
+$("#bSave").onclick = () => oneDialog(() => save(false));   // Save as opens a Windows window: one at a time, one write
 $("#bSaveMenu").onclick = () => {
   const d = D(); if (!d) return;
-  const items = [{ label: "Save as…", html: icon("save") + "Save as…", fn: () => save(true) }];
+  const items = [{ label: "Save as…", html: icon("save") + "Save as…", fn: () => oneDialog(() => save(true)) }];
   if (d.path) items.push({ label: "Show in folder", html: icon("folder") + "Show in folder", fn: () => api("/api/show-in-folder", { body: { path: d.path } }) });
   openMenu($("#bSaveMenu"), items, { width: 220 });
 };
@@ -1706,7 +1706,7 @@ addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
   const d = D();
   if (ctrl && ["s", "o", "p"].includes(k) && (dlgBusy || document.querySelector(".vd-overlay"))) { e.preventDefault(); return; }   // not a second dialog
-  if (ctrl && k === "s") { e.preventDefault(); save(e.shiftKey); return; }
+  if (ctrl && k === "s") { e.preventDefault(); oneDialog(() => save(e.shiftKey)); return; }
   if (ctrl && k === "o") { e.preventDefault(); oneDialog(pickOpen); return; }
   if (ctrl && k === "p") { e.preventDefault(); oneDialog(printDlg); return; }
   if (ctrl && k === "f") { e.preventDefault(); if (S.mode === "pages") setMode("read"); $("#q").focus(); $("#q").select(); return; }

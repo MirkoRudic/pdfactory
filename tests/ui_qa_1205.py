@@ -1,10 +1,11 @@
 """QA 05.12.2026, in a real browser: python tests/ui_qa_1205.py  (Playwright + Chrome; own server on a free port)
 K1 going to a page shows its top (offsetTop was counted from BODY), K2 Quit asks first,
-K3 a double click or a shortcut never opens a second Print / Settings dialog (two prints)."""
+K3 a double click or a shortcut never opens a second Print / Settings dialog (two prints), nor a second Save."""
 import json
 import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,6 +90,18 @@ def main():
         if texts:
             pg.locator(".vd-overlay").last.get_by_role("button", name="Cancel").click(); pg.wait_for_timeout(300)
         check("K2 Cancel keeps the file open", pg.evaluate("S.docs.length") == 1 and "shutdown" not in calls[n:])
+        # P2 (fresh pass): Save is a dialog too (Save as = Windows window): a double click or two Ctrl+S → one save
+        def slow_save(r):
+            calls.append("save"); time.sleep(0.4); r.fulfill(json={"cancelled": True})
+        pg.route("**/api/save", slow_save)
+        pg.evaluate("commit(); D().items[0].rot = 90; renderAll()"); pg.wait_for_timeout(300)
+        pg.dblclick("#bSave"); pg.wait_for_timeout(1200)
+        check("P2 double click on Save saves once", calls.count("save") == 1, calls)
+        # both keys in one go (with the sync API the route above holds the next pg call until the save answers)
+        pg.evaluate("""() => { for (const sh of [false, true]) document.body.dispatchEvent(new KeyboardEvent('keydown',
+            {key: sh ? 'S' : 's', ctrlKey: true, shiftKey: sh, bubbles: true})); }"""); pg.wait_for_timeout(1200)
+        check("P2 Ctrl+S then Ctrl+Shift+S saves once", calls.count("save") == 2, calls)
+        pg.unroute("**/api/save")
         b.close()
     shutil.rmtree(tmp, ignore_errors=True)
     print("FAILS:", fails or "none")
