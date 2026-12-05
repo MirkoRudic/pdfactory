@@ -1,8 +1,8 @@
 # PDFactory — pun QA (R20), 05.12.2026
 
-**Pokrivenost 225/225 (OK 140, NALAZ 46, NE MOŽE 39); sveži prolaz: NIJE čist — drugi sveži prolaz našao S2 (stariji bag, nije od popravki). Po R20 QA ovde staje i čeka Mirka.**
+**Pokrivenost 225/225 (OK 140, NALAZ 46, NE MOŽE 39); sveži prolaz: čist (treći, posle Mirkovog „da“ za S2).**
 
-Polazna verzija 0.6.12 (`main`, ce87b35), popravke na grani `qa-2026-12-05` → **0.6.14**. Na `main` ništa nije išlo — tiho ažuriranje kod tebe i drugara ne vuče ove popravke dok se grana ne spoji.
+Polazna verzija 0.6.12 (`main`, ce87b35), popravke na grani `qa-2026-12-05` → **0.6.15**. Na `main` ništa nije išlo — tiho ažuriranje kod tebe i drugara ne vuče ove popravke dok se grana ne spoji.
 
 ## Ukratko
 | Nađeno | Potvrđeno (P0/P1 ≥ 80) | Popravljeno | Ostalo | Krugova |
@@ -21,7 +21,7 @@ Polazna verzija 0.6.12 (`main`, ce87b35), popravke na grani `qa-2026-12-05` → 
 - **PR3/D2** ATTEMPTS.md dopunjen (0.6.1–0.6.9, restart posle ažuriranja); **D1/K10** SPEC 100%; Save pod `oneDialog`; `title` → `aria-label` (UI4).
 
 ## Ostalo
-- **S2 (P1, nije popravljeno — R20 staje posle drugog svežeg prolaza):** u Pages dugme **Delete** ne može da se klikne do ~740 px (uključuje 640 i 683). `.obar` (`app/static/app.css:173`) ima fiksnu visinu 56 px i prelama red, pa mreža strana leži preko drugog reda. Taster Delete i desni klik rade. Popravka je mala (visina `auto`), čeka tvoje „da“.
+- **S2 (P1) — popravljeno 05.12 posle Mirkovog „da“ (0.6.15):** u Pages dugme Delete (i Split/Extract ispod 540 px) nije moglo da se klikne do ~740 px; `.obar` sada raste sa redovima (`tests/ui_pages_bar.py`, 8 širina, pravi klik). Uz to nedavni fajlovi bez bočnog skrola. Treći sveži prolaz: 0 P0/P1, 3 P2 (razmak početnog ekrana, vrlo dugo ime na 390 px).
 - **L3 (P1, 70)** nema zaštite od dva pokretanja: više PDF-ova odjednom dok app ne radi → tri prozora (Linux). Dnevnik laptopa 30.11–03.12 ima 10× WinError 10048 (port zauzet) — popravljeno u 0.6.8, od 04.12 nijedan; da li je L3 isti uzrok, nije dokazano.
 - **PR4 (P2)** Podešavanja još u jednoj koloni (UI12).
 - P2: K4 Esc zatvara i Settings; K5 Ctrl+S bez izmena upisuje; K6/K7/K9/K11 (390 px, lista fontova, dugo ime u nedavnim, kartica van vidljivog); K8 margina dugmeta štampača; L4 `.pfsave` ostaje pri neuspelom čuvanju; L5 istovremene izmene podešavanja; L6 neočekivan GitHub odgovor → 500; L7 neuspeo pip pri git ažuriranju (modul update 1.5 na grani vajb-osnova — kopirati); L8 pokvaren settings.json obara rute; L9 500 umesto poruke; PR1 15 praznih `except`; PR5 F5; PR6 OCR prioritet; B2 tvoj mejl u git istoriji javnog repoa (commit 549ce76); D3–D10 dokumentacija; svez: „Fit page“ = Auto, X u 1,2 s posle izmene gasi bez pitanja, `/api/open` sa više fajlova gubi dobre kad je jedan oštećen, Settings 390 px bočni skrol, rute strana van opsega → 500.
