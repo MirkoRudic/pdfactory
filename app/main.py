@@ -186,6 +186,9 @@ def inbox(dirty: int = 0):
             docs.append(src.info())
         except pdfops.UserError as e:
             errors.append(f"{Path(it['path']).name}: {e}")
+        except Exception:     # one bad file must not lose the others (the inbox is already emptied)
+            log.exception("inbox open failed: %s", it["path"])
+            errors.append(f"{Path(it['path']).name}: The PDF can't be opened.")
     return {"docs": docs, "errors": errors, "askQuit": ask, "pid": os.getpid(), "lostDefault": LOST["v"]}
 
 

@@ -173,6 +173,8 @@ def _add(data: bytes, path, name) -> Source:
         raise UserError("This is not a PDF file.")
     try:
         s = Source(data, path, name)
+        for pg in s.doc:      # a cut file opens, but its page tree breaks on first use: check before keeping it
+            pg.rect
     except UserError:
         raise
     except Exception:
