@@ -1659,8 +1659,15 @@ async function quit(fromClose = false) {
 }
 
 // ---------- wiring ----------
+// one dialog at a time: a double click or a shortcut while a dialog is loading or open must not open a second one (two prints)
+let dlgBusy = false;
+async function oneDialog(fn) {
+  if (dlgBusy || document.querySelector(".vd-overlay")) return;
+  dlgBusy = true;
+  try { await fn(); } finally { dlgBusy = false; }
+}
 $$(".mode").forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
-$("#bOpen").onclick = pickOpen; $("#bOpen2").onclick = pickOpen;
+$("#bOpen").onclick = $("#bOpen2").onclick = () => oneDialog(pickOpen);
 $("#bSave").onclick = () => save(false);
 $("#bSaveMenu").onclick = () => {
   const d = D(); if (!d) return;
@@ -1668,9 +1675,9 @@ $("#bSaveMenu").onclick = () => {
   if (d.path) items.push({ label: "Show in folder", html: icon("folder") + "Show in folder", fn: () => api("/api/show-in-folder", { body: { path: d.path } }) });
   openMenu($("#bSaveMenu"), items, { width: 220 });
 };
-$("#bPrint").onclick = printDlg;
+$("#bPrint").onclick = () => oneDialog(printDlg);
 $("#bUndo").onclick = () => undo(); $("#bRedo").onclick = () => undo(true);
-$("#bSettings").onclick = settingsDlg;
+$("#bSettings").onclick = () => oneDialog(settingsDlg);
 $("#bQuit").onclick = () => quit();   // not `quit`: the click event would arrive as fromClose and skip the question
 $("#zIn").onclick = () => setZoom(S.zoom * 1.15);
 $("#zFit").onclick = () => setZoom(1, "auto");
@@ -1698,9 +1705,10 @@ addEventListener("keydown", (e) => {
   const typing = inTx || /INPUT|TEXTAREA/.test(e.target.tagName);
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
   const d = D();
+  if (ctrl && ["s", "o", "p"].includes(k) && (dlgBusy || document.querySelector(".vd-overlay"))) { e.preventDefault(); return; }   // not a second dialog
   if (ctrl && k === "s") { e.preventDefault(); save(e.shiftKey); return; }
-  if (ctrl && k === "o") { e.preventDefault(); pickOpen(); return; }
-  if (ctrl && k === "p") { e.preventDefault(); printDlg(); return; }
+  if (ctrl && k === "o") { e.preventDefault(); oneDialog(pickOpen); return; }
+  if (ctrl && k === "p") { e.preventDefault(); oneDialog(printDlg); return; }
   if (ctrl && k === "f") { e.preventDefault(); if (S.mode === "pages") setMode("read"); $("#q").focus(); $("#q").select(); return; }
   if (ctrl && k === "w") { e.preventDefault(); if (d) closeDoc(d.key); return; }
   // zoom (never the browser's own page zoom, it would scale the whole app)
