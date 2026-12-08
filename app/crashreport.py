@@ -1,4 +1,4 @@
-"""VAJB crashreport 1.2 - when the app ended without a clean shutdown, the next start sends a short report
+"""VAJB crashreport 1.3 - when the app ended without a clean shutdown, the next start sends a short report
 to Telegram (RULES.md L9). From PDFactory 0.6.13 (08.12.2026: PDFactory closed in the workshop on Ctrl+Shift+P,
 the log was only on that computer).
 
@@ -24,6 +24,7 @@ data/crashreport/ (at most 10). The user never sees a token: the build writes cr
 with the user name cut), the computer is an anonymous install id + Windows version, not its name.
 1.2 (08.12.2026): message format of L9 (icon, app, version, kind / Windows · install / cause / #App / expandable
 details); the same cause from the same install edits the earlier message (×N) instead of posting again.
+1.3 (08.12.2026): state.json was taken for a waiting report; the queue log line names the cause.
 Standard library only; never raises into the app.
 """
 import atexit
@@ -412,14 +413,20 @@ def _report(died, crash, earlier=None) -> dict:
     return {"text": body, "sig": sig, "head": "\n".join(head)}
 
 
+def _reports(d: Path) -> list:
+    """Waiting reports only (named by time, 20261208-…): state.json in the same folder is not one (1.2 bug:
+    'crash report not sent: 'sig'' right after a report went out)."""
+    return sorted(f for f in list(d.glob("[0-9]*.json")) + list(d.glob("[0-9]*.txt")) if f.is_file())
+
+
 def _queue(rep):
     d = _data / "crashreport"
     d.mkdir(parents=True, exist_ok=True)
     (d / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
-    old = sorted(list(d.glob("*.json")) + list(d.glob("*.txt")))
+    old = _reports(d)
     for f in old[:-MAX_PENDING]:
         f.unlink(missing_ok=True)
-    log.warning("previous run ended without a clean shutdown: report queued")
+    log.warning("crash report queued: %s", rep.get("head", "").split("\n")[2:3])
 
 
 def _flush():
@@ -429,7 +436,7 @@ def _flush():
     if not (cfg.get("token") and cfg.get("chat")):
         return
     d = _data / "crashreport"
-    for f in sorted(list(d.glob("*.json")) + list(d.glob("*.txt"))):
+    for f in _reports(d):
         try:
             if f.suffix == ".txt":
                 _send(cfg, f.read_text(encoding="utf-8"))
@@ -464,13 +471,13 @@ def _flush():
 
 
 def drop_pending():
-    for f in list((_data / "crashreport").glob("*.txt")) + list((_data / "crashreport").glob("*.json")):
+    for f in _reports(_data / "crashreport"):
         f.unlink(missing_ok=True)
 
 
 def pending() -> int:
     try:
-        return len(list((_data / "crashreport").glob("*.txt")) + list((_data / "crashreport").glob("*.json")))
+        return len(_reports(_data / "crashreport"))
     except Exception:
         return 0
 

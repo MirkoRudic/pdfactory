@@ -570,7 +570,9 @@ def update_check():
 def update_pull():
     if winsetup.INSTALLED:
         r = selfupdate.apply(DATA / "updates")
-        if r.get("ok"):                          # the installer replaces the files and starts the new version
+        if r.get("ok"):
+            # the installer replaces the files and starts the new version; it runs already: not again on the way out
+            UPDATING["v"] = True
             # only the server stops: the window stays, says what is happening and reloads when the new version is up
             threading.Timer(1.5, lambda: ((getattr(app.state, "stop", None) or (lambda: None))(), hard_exit())).start()
         return r
@@ -589,7 +591,12 @@ def _window_open() -> bool:
     return time.time() - SEEN["t"] < 300          # a minimized window still polls about once a minute
 
 
+UPDATING = {"v": False}
+
+
 def _update_on_quit():
+    if UPDATING["v"]:                            # "Update now" started the installer: once is enough (08.12.2026)
+        return
     try:
         if winsetup.INSTALLED:
             v = selfupdate.ready(DATA / "updates")
@@ -623,6 +630,7 @@ def _auto_update():
                 if winsetup.INSTALLED:
                     v = selfupdate.ready(DATA / "updates")
                     log.info("background update to %s", v)
+                    UPDATING["v"] = True
                     selfupdate.run(DATA / "updates" / f"PDFactory-Setup-{v}.exe", DATA / "updates", relaunch="tiho")
                     time.sleep(1.5)
                     (getattr(app.state, "stop", None) or (lambda: None))()

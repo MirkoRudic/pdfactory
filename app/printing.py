@@ -11,7 +11,7 @@ import applog
 
 log = applog.get("print")
 JOBS: dict[str, dict] = {}
-DRIVER: dict = {}      # printer name -> DEVMODE chosen in the driver's own window (until PDFactory quits)
+DRIVER: dict = {}      # printer name -> DEVMODEW bytes chosen in the driver's own window (until PDFactory quits)
 
 
 def available() -> bool:
@@ -37,23 +37,59 @@ def printers() -> dict:
     return {"printers": names, "default": default}
 
 
+def _docprops():
+    import ctypes
+    from ctypes import wintypes
+    f = ctypes.WinDLL("winspool.drv").DocumentPropertiesW
+    f.argtypes = [wintypes.HWND, wintypes.HANDLE, wintypes.LPWSTR, ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD]
+    f.restype = ctypes.c_long
+    return f
+
+
 def properties(name: str, owner=None) -> bool:
     """Opens the printer driver's settings window (DocumentProperties with DM_IN_PROMPT), starting from what
-    was chosen last time. OK keeps the result for the next prints on that printer. Returns True on OK."""
-    import win32con
+    was chosen last time. OK keeps the result for the next prints on that printer. Returns True on OK.
+    Through ctypes, not pywin32: win32print.DocumentProperties keeps the Python lock (GIL) while the window is
+    open, so the whole app stopped - server, window and the driver window itself (L18050, workshop 08.12.2026).
+    ctypes lets go of the lock during the call."""
+    import ctypes
     import win32print
     h = win32print.OpenPrinter(name)
     try:
-        dm = DRIVER.get(name) or win32print.GetPrinter(h, 2)["pDevMode"]
-        mode = win32con.DM_IN_BUFFER | win32con.DM_OUT_BUFFER | win32con.DM_IN_PROMPT
-        ret = win32print.DocumentProperties(owner or 0, h, name, dm, dm, mode)
+        f = _docprops()
+        size = f(None, int(h), name, None, None, 0)
+        if size <= 0:
+            raise OSError(f"DocumentProperties size {size}")
+        out = ctypes.create_string_buffer(max(size, len(DRIVER.get(name, b""))))
+        old = DRIVER.get(name)
+        inbuf = ctypes.create_string_buffer(old, len(old)) if old else None
+        mode = 2 | 4 | (8 if inbuf else 0)          # DM_OUT_BUFFER | DM_IN_PROMPT | DM_IN_BUFFER
+        ret = f(owner or None, int(h), name, out, inbuf, mode)
     finally:
         win32print.ClosePrinter(h)
     if ret == 1:                                   # IDOK
-        DRIVER[name] = dm
+        DRIVER[name] = bytes(out.raw[:size])
         log.info("printer settings chosen for %s", name)
         return True
     return False
+
+
+def _dc_from_devmode(name: str, dm: bytes):
+    """HDC for the printer with the driver's own DEVMODE bytes (copies forced to 1: copies are printed by us)."""
+    import ctypes
+    import struct
+    from ctypes import wintypes
+    b = bytearray(dm)
+    struct.pack_into("<h", b, 86, 1)                                  # dmCopies
+    struct.pack_into("<I", b, 72, struct.unpack_from("<I", b, 72)[0] | 0x100)   # dmFields |= DM_COPIES
+    buf = ctypes.create_string_buffer(bytes(b), len(b))
+    g = ctypes.WinDLL("gdi32").CreateDCW
+    g.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_void_p]
+    g.restype = ctypes.c_void_p
+    hdc = g("WINSPOOL", name, None, buf)
+    if not hdc:
+        raise OSError("printer: CreateDC failed")
+    return hdc
 
 
 def start(job_id: str, doc: fitz.Document, opts: dict):
@@ -72,22 +108,19 @@ def _run(job_id, doc, o):
         name = o["printer"]
         own = name in DRIVER and o.get("driver")
         if own:                                     # the driver's own settings: colour, sides, paper come from there
-            dm = DRIVER[name]
+            hdc_raw = _dc_from_devmode(name, DRIVER[name])
         else:
             h = win32print.OpenPrinter(name)
             try:
                 dm = win32print.GetPrinter(h, 2)["pDevMode"]
             finally:
                 win32print.ClosePrinter(h)
-        if dm is not None and own:
-            dm.Copies = 1
-            dm.Fields |= win32con.DM_COPIES
-        elif dm is not None:
-            dm.Copies = 1
-            dm.Color = 1 if o.get("gray") else 2                  # DMCOLOR_MONOCHROME / COLOR
-            dm.Duplex = 2 if o.get("duplex") else 1               # DMDUP_VERTICAL (long edge) / SIMPLEX
-            dm.Fields |= win32con.DM_COLOR | win32con.DM_DUPLEX | win32con.DM_COPIES
-        hdc_raw = win32gui.CreateDC("WINSPOOL", name, dm)
+            if dm is not None:
+                dm.Copies = 1
+                dm.Color = 1 if o.get("gray") else 2                  # DMCOLOR_MONOCHROME / COLOR
+                dm.Duplex = 2 if o.get("duplex") else 1               # DMDUP_VERTICAL (long edge) / SIMPLEX
+                dm.Fields |= win32con.DM_COLOR | win32con.DM_DUPLEX | win32con.DM_COPIES
+            hdc_raw = win32gui.CreateDC("WINSPOOL", name, dm)
         dc = win32ui.CreateDCFromHandle(hdc_raw)
         pw, ph = dc.GetDeviceCaps(win32con.HORZRES), dc.GetDeviceCaps(win32con.VERTRES)
         dpix, dpiy = dc.GetDeviceCaps(win32con.LOGPIXELSX), dc.GetDeviceCaps(win32con.LOGPIXELSY)
