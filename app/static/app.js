@@ -1465,6 +1465,28 @@ async function settingsDlg() {
         }
       }
 
+      const cr = sec("Crash reports");
+      if (s.crash.on) {
+        const ok = document.createElement("span"); ok.className = "ok isdef";
+        ok.innerHTML = `${icon("check")}${esc(s.crash.title || "Telegram")}`;
+        const box = document.createElement("div"); box.className = "row-btns";
+        box.append(ok, btn("Turn off", async () => { await api("/api/crash/setup", { body: { token: "" } }); s = await api("/api/settings"); draw(); }));
+        srow(cr, "Telegram group", box);
+      } else {
+        const r = document.createElement("div"); r.className = "set-row";
+        r.innerHTML = `<span class="muted">If PDFactory closes unexpectedly, the next start sends a short report
+          (error and the last log lines) to a Telegram group. Add your bot to the group, then paste its token.</span>`;
+        cr.appendChild(r);
+        const inp = document.createElement("input"); inp.type = "password"; inp.placeholder = "Bot token"; inp.autocomplete = "off";
+        const box = document.createElement("div"); box.className = "row-btns";
+        box.append(inp, btn("Connect", async () => {
+          const res = await api("/api/crash/setup", { body: { token: inp.value } }).catch(() => null);
+          if (!res || !res.ok) { await vd.message((res && res.error) || "Not connected."); return; }
+          s = await api("/api/settings"); draw();
+        }));
+        srow(cr, "Telegram bot", box);
+      }
+
       const lg = sec("Log");
       const lr = document.createElement("div"); lr.className = "set-row";
       lr.innerHTML = `<span class="muted">Size: ${formatNumber(s.log_mb, 1)} MB</span>`;
@@ -1479,7 +1501,7 @@ async function settingsDlg() {
       const about = document.createElement("div"); about.className = "about";
       about.innerHTML = `
         <p>PDFactory reads and edits PDF files on this computer. A small local server (127.0.0.1) does the PDF work and this window
-        shows it. Files never leave the computer; the internet is used only to check for and download updates.
+        shows it. Files never leave the computer; the internet is used only to check for and download updates and, if you turn on crash reports, to send them to your Telegram group.
         No account, no subscription, no AI tokens.</p>
         <p>Made by Mirko Rudić with Claude Opus 5.5 (Anthropic).</p>
         <button type="button" class="link more">More</button>

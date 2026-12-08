@@ -281,6 +281,11 @@ def stop_old():
         log.warning("old server (pid %s) did not stop in 15 s: ending it", pid)
         subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True,   # no /T: we are its child
                        creationflags=0x08000000)
+        try:                                                  # ended on purpose: not a crash for crashreport (L7)
+            if json.loads((DATA / "running.json").read_text(encoding="utf-8")).get("pid") == pid:
+                (DATA / "running.json").unlink()
+        except Exception:
+            pass  # no marker: nothing to take back
         for _ in range(25):
             if port_free():
                 return True
@@ -456,6 +461,11 @@ def main():
         return
     if path:
         post("api/open-external", {"path": path})
+    try:
+        import crashreport                  # this process runs the app: report a previous run that died (L7)
+        crashreport.start()
+    except Exception:
+        log.exception("crashreport")
     threading.Thread(target=refresh_windows_setup, name="windows-setup", daemon=True).start()
     # after a silent update the installer starts us with --updated: the old window is still open and reloads by itself
     # after a restart (Update now in a git copy) the old window is still open and reloads by itself too

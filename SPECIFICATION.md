@@ -112,3 +112,6 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 
 ## Otvoreno (nije potvrđeno na pravom Windows-u)
 Štampa, Windows prozori za otvaranje/čuvanje, installer i deinstalacija, tiho ažuriranje, gašenje Edge „Help me write“.
+
+## Izveštaj o padu
+- Izveštaj o padu (Settings → Crash reports): kad se PDFactory neočekivano ugasi, sledeći start pošalje kratak izveštaj (greška, poslednje linije dnevnika, crash.log) u Telegram grupu. Uključuje se tokenom bota; token ostaje samo na tom računaru. Gašenje Windows-a nije pad. Kopije bez tokena ne šalju ništa.
