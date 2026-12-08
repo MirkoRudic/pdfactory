@@ -375,7 +375,12 @@ def _report(died, crash, earlier=None) -> dict:
         #PDFactory
         ▸ details (expandable): errors of that run, last 20 log lines, crash.log"""
     e = lambda t: html.escape(redact(str(t)))      # noqa: E731
-    ver = str((died or {}).get("version") or _ver)
+    ver = str((died or {}).get("version") or "")
+    if not ver and crash:                           # the run that crashed: its "=== App x.y.z pid … start" line
+        before = crash[:crash.rfind("Windows fatal exception") if "Windows fatal exception" in crash else len(crash)]
+        m = re.findall(r"(?m)^=== .*? (\S+) pid \d+ start", before)
+        ver = m[-1] if m else "stara verzija"       # crashes from before crash.log got start lines (< 1.1)
+    ver = ver or _ver
     lines = []
     if died:
         alive = died.get("alive") or died.get("started")
