@@ -1,5 +1,5 @@
 """VAJB crashreport 1.1 - when the app ended without a clean shutdown, the next start sends a short report
-to Telegram (proposed rule L7). From PDFactory 0.6.13 (08.12.2026: PDFactory closed in the workshop on Ctrl+Shift+P,
+to Telegram (RULES.md L9). From PDFactory 0.6.13 (08.12.2026: PDFactory closed in the workshop on Ctrl+Shift+P,
 the log was only on that computer).
 
     import crashreport

@@ -281,7 +281,7 @@ def stop_old():
         log.warning("old server (pid %s) did not stop in 15 s: ending it", pid)
         subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True,   # no /T: we are its child
                        creationflags=0x08000000)
-        try:                                                  # ended on purpose: not a crash for crashreport (L7)
+        try:                                                  # ended on purpose: not a crash for crashreport (L9)
             if json.loads((DATA / "running.json").read_text(encoding="utf-8")).get("pid") == pid:
                 (DATA / "running.json").unlink()
         except Exception:
@@ -462,7 +462,7 @@ def main():
     if path:
         post("api/open-external", {"path": path})
     try:
-        import crashreport                  # this process runs the app: report a previous run that died (L7)
+        import crashreport                  # this process runs the app: report a previous run that died (L9)
         crashreport.start()
     except Exception:
         log.exception("crashreport")
