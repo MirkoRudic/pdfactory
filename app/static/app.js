@@ -1441,42 +1441,51 @@ function modal(title, build, buttons) {
 async function settingsDlg() {
   let s = await safe(() => api("/api/settings")); if (!s) return;
   await modal("Settings", (body) => {
+    body.closest(".dlg").classList.add("dlg-set");
+    let host = null;
     const draw = () => {
-      body.innerHTML = "";
-      const sec = (t) => { const x = document.createElement("div"); x.className = "set-sec"; x.innerHTML = `<h3>${t}</h3>`; body.appendChild(x); return x; };
-      const srow = (parent, label, el) => { const r = document.createElement("div"); r.className = "set-row"; r.innerHTML = `<span>${label}</span>`; r.appendChild(el); parent.appendChild(r); };
+      const was = host && $(".vsn-nav button.on", host);          // stay in the same area after a change
+      const area = was ? was.textContent : null;
+      const h = document.createElement("div");
+      const sec = (t) => { const x = document.createElement("div"); x.className = "set-sec"; x.dataset.sn = t; h.appendChild(x); return x; };
+      // UI12: name left, control right; the description goes in a new line under the name
+      const srow = (parent, label, el, desc) => {
+        const r = document.createElement("div"); r.className = "set-row";
+        r.innerHTML = `<div class="set-lbl"><span>${label}</span>${desc ? `<small class="muted">${desc}</small>` : ""}</div>`;
+        if (el) r.appendChild(el);
+        parent.appendChild(r); return r;
+      };
       const tgl = (on, fn) => { const b = document.createElement("button"); b.className = "tgl" + (on ? " on" : ""); b.setAttribute("aria-label", "Toggle"); b.onclick = fn; return b; };
 
-      const a = sec("Appearance");
-      srow(a, "Theme", seg([["Dark", "dark"], ["Light", "light"]], s.theme, async (v) => {
+      // ---- General
+      const g = sec("General");
+      srow(g, "Theme", seg([["Dark", "dark"], ["Light", "light"]], s.theme, async (v) => {
         document.documentElement.dataset.theme = v; s = await api("/api/settings", { body: { theme: v } }); }));
-
       if (s.windows) {
-        const b = sec("Windows");
-        srow(b, "Start with Windows", tgl(s.autostart, async () => { s = await api("/api/settings", { body: { autostart: !s.autostart } }); draw(); }));
-        srow(b, "Keep in tray when closed", tgl(s.close_to_tray, async () => { s = await api("/api/settings", { body: { close_to_tray: !s.close_to_tray } }); draw(); }));
+        srow(g, "Start with Windows", tgl(s.autostart, async () => { s = await api("/api/settings", { body: { autostart: !s.autostart } }); draw(); }),
+          "PDFactory waits next to the clock, so PDFs open at once");
+        srow(g, "Keep in tray when closed", tgl(s.close_to_tray, async () => { s = await api("/api/settings", { body: { close_to_tray: !s.close_to_tray } }); draw(); }),
+          "X hides the window instead of quitting");
         if (s.is_default) {
           bar("def", null);                              // "no longer the default" is not true anymore
           const ok = document.createElement("span"); ok.className = "ok isdef";
           ok.innerHTML = `${icon("check")}Default app`;
-          srow(b, "PDF app", ok);
+          srow(g, "PDF app", ok);
         } else {
-          srow(b, "PDF app", btn("Set as default", async () => { await api("/api/default-app", { body: {} }); watchDefault(); }));
+          srow(g, "PDF app", btn("Set as default", async () => { await api("/api/default-app", { body: {} }); watchDefault(); }),
+            "Double click on a PDF opens it in PDFactory");
         }
       }
 
+      // ---- Crash reports
       const cr = sec("Crash reports");
       if (s.crash.on) {
         const ok = document.createElement("span"); ok.className = "ok isdef";
         ok.innerHTML = `${icon("check")}${esc(s.crash.title || "Telegram")}`;
         const box = document.createElement("div"); box.className = "row-btns";
         box.append(ok, btn("Turn off", async () => { await api("/api/crash/setup", { body: { token: "" } }); s = await api("/api/settings"); draw(); }));
-        srow(cr, "Telegram group", box);
+        srow(cr, "Telegram group", box, "If PDFactory closes unexpectedly, the next start sends a short report there");
       } else {
-        const r = document.createElement("div"); r.className = "set-row";
-        r.innerHTML = `<span class="muted">If PDFactory closes unexpectedly, the next start sends a short report
-          (error and the last log lines) to a Telegram group. Add your bot to the group, then paste its token.</span>`;
-        cr.appendChild(r);
         const inp = document.createElement("input"); inp.type = "password"; inp.placeholder = "Bot token"; inp.autocomplete = "off";
         const box = document.createElement("div"); box.className = "row-btns";
         box.append(inp, btn("Connect", async () => {
@@ -1484,38 +1493,35 @@ async function settingsDlg() {
           if (!res || !res.ok) { await vd.message((res && res.error) || "Not connected."); return; }
           s = await api("/api/settings"); draw();
         }));
-        srow(cr, "Telegram bot", box);
+        srow(cr, "Telegram bot", box, "If PDFactory closes unexpectedly, the next start sends a short report (error and the last log lines) to a Telegram group");
       }
 
+      // ---- Log: the list right here, no extra click (UI12)
       const lg = sec("Log");
-      const lr = document.createElement("div"); lr.className = "set-row";
-      lr.innerHTML = `<span class="muted">Size: ${formatNumber(s.log_mb, 1)} MB</span>`;
+      const ctl = document.createElement("div"); ctl.className = "log-ctl";
+      const q = document.createElement("input"); q.placeholder = "Search";
+      let only = false, days = 3;
+      const list = document.createElement("div"); list.className = "log";
+      const load = async () => {
+        const r = await api(`/api/log?days=${days}&problems=${only}&q=${encodeURIComponent(q.value)}`).catch(() => ({ lines: [] }));
+        list.innerHTML = r.lines.map((l) => `<div class="${/ (ERROR|CRITICAL|WARNING) /.test(l) || /^\s|Traceback/.test(l) ? "e" : ""}">${esc(l)}</div>`).join("") || '<span class="muted">Empty</span>';
+        list.scrollTop = list.scrollHeight;
+      };
+      q.oninput = () => { clearTimeout(q.t); q.t = setTimeout(load, 250); };
+      const per = seg([["Today", 1], ["3 days", 3], ["7 days", 7], ["30 days", 30]], days, (v) => { days = v; load(); });
+      const pb = btn("Problems only", () => { only = !only; pb.classList.toggle("on", only); load(); });
+      ctl.append(q, pb);
+      lg.append(ctl, per, list);
+      const lr = srow(lg, `Size: ${formatNumber(s.log_mb, 1)} MB`, null);
       const lb = document.createElement("div"); lb.className = "row-btns";
-      lb.append(btn(icon("list") + "Show log", () => logDlg()),
-        btn("Delete older than 30 days", async () => {
-          if (!(await vd.confirm("Delete log entries older than 30 days?", { ok: "Delete", danger: true }))) return;
-          await api("/api/log/delete", { body: { days: 30 } }); s = await api("/api/settings"); draw(); }));
-      lr.appendChild(lb); lg.appendChild(lr);
+      if (s.windows) lb.append(btn(icon("folder") + "Open folder", () => api("/api/log/open", { body: {} }).catch(() => {})));
+      lb.append(btn("Delete older than 30 days", async () => {
+        if (!(await vd.confirm("Delete log entries older than 30 days?", { ok: "Delete", danger: true }))) return;
+        await api("/api/log/delete", { body: { days: 30 } }); s = await api("/api/settings"); draw(); }));
+      lr.appendChild(lb);
+      load();
 
-      const ab = sec("About");
-      const about = document.createElement("div"); about.className = "about";
-      about.innerHTML = `
-        <p>PDFactory reads and edits PDF files on this computer. A small local server (127.0.0.1) does the PDF work and this window
-        shows it. Files never leave the computer; the internet is used only to check for and download updates and, if you turn on crash reports, to send them to your Telegram group.
-        No account, no subscription, no AI tokens.</p>
-        <p>Made by Mirko Rudić with Claude Opus 5.5 (Anthropic).</p>
-        <button type="button" class="link more">More</button>
-        <div class="more-body" hidden>
-        <div class="lic">${[["PyMuPDF / MuPDF", "PDF engine", "AGPL 3.0"], ["Tesseract OCR", "text recognition", "Apache 2.0"],
-          ["FastAPI, Uvicorn", "local server", "MIT, BSD"], ["Pillow", "images", "MIT-CMU"], ["pystray", "tray icon", "LGPL 3.0"],
-          ["pywin32", "printing, Windows", "PSF"], ["Tabler Icons", "icons", "MIT"], ["Python", "runtime", "PSF"]]
-          .map(([a, b, c]) => `<span>${a}</span><span class="muted">${b}</span><span class="muted">${c}</span>`).join("")}</div>
-        <p class="muted">PDFactory license: GNU AGPL 3.0 (because of PyMuPDF). Free to use and share; if it is ever sold or
-        published, its source must stay open, or PyMuPDF needs a commercial license.</p>
-        </div>`;
-      const mb = $(".more", about);
-      mb.onclick = () => { const h = $(".more-body", about); h.hidden = !h.hidden; mb.textContent = h.hidden ? "More" : "Less"; };
-      ab.appendChild(about);
+      // ---- Version (V3)
       const v = sec("Version");
       const vr = document.createElement("div"); vr.className = "set-row";
       const info = document.createElement("div"); info.className = "ver";
@@ -1545,13 +1551,36 @@ async function settingsDlg() {
         vr.appendChild(vb);
       }
       paint();
-      if (s.git && (!S.upd || Date.now() - S.upd.at > 3600 * 1000)) checkUpd().then(() => body.isConnected && paint());
+      if (s.git && (!S.upd || Date.now() - S.upd.at > 3600 * 1000)) checkUpd().then(() => h.isConnected && paint());
       v.appendChild(vr);
-      if (s.windows) {                                   // last, as usual in Windows programs (P9)
+
+      // ---- About: short, then engines and licences right below (no "More")
+      const ab = sec("About");
+      const about = document.createElement("div"); about.className = "about";
+      about.innerHTML = `
+        <p>PDFactory reads and edits PDF files on this computer. A small local server (127.0.0.1) does the PDF work and this window
+        shows it. Files never leave the computer; the internet is used only to check for and download updates and, if you turn on crash reports, to send them to your Telegram group.
+        No account, no subscription, no AI tokens.</p>
+        <p>Made by Mirko Rudić with Claude Opus 5.5 (Anthropic).</p>
+        <div class="lic">${[["PyMuPDF / MuPDF", "PDF engine", "AGPL 3.0"], ["Tesseract OCR", "text recognition", "Apache 2.0"],
+          ["FastAPI, Uvicorn", "local server", "MIT, BSD"], ["Pillow", "images", "MIT-CMU"], ["pystray", "tray icon", "LGPL 3.0"],
+          ["pywin32", "printing, Windows", "PSF"], ["pywebview", "window", "BSD"], ["Tabler Icons", "icons", "MIT"], ["Python", "runtime", "PSF"]]
+          .map(([a, b, c]) => `<span>${a}</span><span class="muted">${b}</span><span class="muted">${c}</span>`).join("")}</div>
+        <p class="muted">PDFactory license: GNU AGPL 3.0 (because of PyMuPDF). Free to use and share; if it is ever sold or
+        published, its source must stay open, or PyMuPDF needs a commercial license.</p>`;
+      ab.appendChild(about);
+
+      // ---- Uninstall: always last (P9)
+      if (s.windows) {
         const u = sec("Uninstall");
         const un = btn(icon("trash") + "Uninstall", () => uninstall()); un.classList.add("danger-btn");
-        srow(u, "Remove PDFactory from this computer", un);
+        srow(u, "Remove PDFactory from this computer", un, "Your PDF files stay");
       }
+
+      if (host) host.replaceWith(h); else body.appendChild(h);
+      host = h;
+      vsn.layout(h);
+      if (area) vsn.show(h, area);
     };
     // after "Set as default": Windows Settings is a separate window; watch until PDFactory is the default (or the dialog closes)
     const watchDefault = () => {
@@ -1628,25 +1657,6 @@ async function checkDefault() {
 }
 
 // ---------- log (behind a button in Settings) ----------
-async function logDlg() {
-  await modal("Log", (body) => {
-    const box = document.createElement("div"); box.className = "log";
-    const ctl = document.createElement("div"); ctl.className = "set-row";
-    const q = document.createElement("input"); q.placeholder = "Filter"; q.style.flex = "1";
-    let only = false;
-    const load = async () => {
-      const r = await api(`/api/log?days=3&problems=${only}&q=${encodeURIComponent(q.value)}`).catch(() => ({ lines: [] }));
-      box.innerHTML = r.lines.map((l) => `<div class="${/ (ERROR|CRITICAL|WARNING) /.test(l) || /^\s|Traceback/.test(l) ? "e" : ""}">${esc(l)}</div>`).join("") || '<span class="muted">Empty</span>';
-      box.scrollTop = box.scrollHeight;
-    };
-    q.oninput = () => { clearTimeout(q.t); q.t = setTimeout(load, 250); };
-    const pb = btn("Problems only", () => { only = !only; pb.classList.toggle("on", only); load(); });
-    ctl.append(q, pb);
-    body.append(ctl, box);
-    load();
-  }, [{ label: "Close", value: true, cls: "primary" }]);
-}
-
 // ---------- uninstall ----------
 async function uninstall() {
   const s = await api("/api/settings").catch(() => ({}));

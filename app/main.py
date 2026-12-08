@@ -90,7 +90,7 @@ def _hash(p: Path) -> str:
 @app.get("/", response_class=HTMLResponse)
 def index():
     html = (APP / "static" / "index.html").read_text(encoding="utf-8")
-    for f in ("base.css", "app.css", "dialog.js", "app.js"):          # UI11
+    for f in ("base.css", "app.css", "dialog.js", "settingsnav.js", "app.js"):          # UI11
         html = html.replace(f'"{f}"', f'"/static/{f}?v={_hash(APP / "static" / f)}"')
     html = html.replace('"/logo.png"', f'"/logo.png?v={_hash(APP_DIR / "assets" / "pdfactory_256.png")}"')   # UI11
     s = settings.load()
@@ -545,6 +545,14 @@ def default_app():
 @app.get("/api/log")
 def get_log(days: int = 2, problems: bool = False, q: str = ""):
     return {"lines": applog.read(days, problems, q or None), "mb": applog.size_mb()}
+
+
+@app.post("/api/log/open")
+def open_log_folder():
+    """Settings → Log → Open folder (UI12)."""
+    if winsetup.WIN:
+        os.startfile(str(DATA / "logs"))
+    return {"ok": True}
 
 
 @app.post("/api/log/delete")

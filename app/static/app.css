@@ -269,3 +269,13 @@ button.link:hover { text-decoration: underline; background: none; }
 .thumb.drop-t { box-shadow: 0 -3px 0 var(--accent); }
 .thumb.drop-b { box-shadow: 0 3px 0 var(--accent); }
 .ctxm button:disabled { opacity: .4; cursor: default; background: transparent; }
+/* Settings (UI12, settingsnav.js): two columns */
+.dlg.dlg-set { width: min(860px, calc(100vw - 32px)); }
+.dlg-set > .body { padding: 0; overflow: hidden; }
+.dlg-set .set-sec { gap: 14px; }
+.set-lbl { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.set-lbl small { font-size: 12px; line-height: 1.4; }
+.dlg-set .log { height: auto; flex: 1; min-height: 220px; max-height: 340px; }
+.log-ctl { display: flex; gap: 8px; }
+.log-ctl input { flex: 1; min-width: 0; }
+.dlg-set .vsn-nav button { justify-content: flex-start; height: auto; min-height: 36px; }
