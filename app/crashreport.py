@@ -1,4 +1,4 @@
-"""VAJB crashreport 1.0 - when the app ended without a clean shutdown, the next start sends a short report
+"""VAJB crashreport 1.1 - when the app ended without a clean shutdown, the next start sends a short report
 to Telegram (proposed rule L7). From PDFactory 0.6.13 (08.12.2026: PDFactory closed in the workshop on Ctrl+Shift+P,
 the log was only on that computer).
 
@@ -6,7 +6,8 @@ the log was only on that computer).
     crashreport.init(APP_NAME, VERSION, DATA, log_prefix="myapp", config=lambda: settings.load().get("crash_tg"))
     crashreport.start()          # only in the process that runs the app (not in a second start that hands over a file)
     crashreport.forget(pid)      # after the app itself ended an old process (restart after an update)
-    crashreport.find_group(token) / crashreport.send_test(cfg)        # for Settings
+    crashreport.target(APP_DIR / "app")  # {"token", "chat"} from crash_target.json, written by the build (CI secret)
+    crashreport.find_group(token) / crashreport.send_test(cfg)        # developer tools
 
 How a crash is recognised: start() writes data/running.json {pid, started} and refreshes it every minute; a clean exit
 (atexit, also hardexit.exit) deletes it. At the next start a leftover file whose pid is no longer alive means the
@@ -15,8 +16,12 @@ event log has a shutdown event (1074, 6006, Kernel-General 13) after the last si
 New content in data/logs/crash.log (faulthandler, applog L5) is always reported.
 
 The report: app, version, computer, last sign of life, crash.log part, problem lines and the last log lines of
-that run. config() returns {"token", "chat"}; without them the report waits in data/crashreport/ (at most 10)
-and goes out once Telegram is set up. The token lives only in data/settings.json, never in the repo (public repos).
+that run. config() returns {"token", "chat"}, False (the user turned reports off: nothing is kept) or None (no
+target in this copy, e.g. a developer checkout); with None the report waits in
+data/crashreport/ (at most 10). The user never sees a token: the build writes crash_target.json from CI secrets
+(CRASH_TG_TOKEN, CRASH_TG_CHAT), the repo never holds it (public repos). The user can only turn reports off.
+1.1 (08.12.2026): reports carry no personal data: paths and file names become <file> (the app's own paths stay,
+with the user name cut), the computer is an anonymous install id + Windows version, not its name.
 Standard library only; never raises into the app.
 """
 import atexit
@@ -253,6 +258,9 @@ def _check(prev):
                 log.info("previous run (pid %s) ended with Windows, not a crash", prev.get("pid"))
             else:
                 died = prev
+        if _config and _config() is False:        # the user turned reports off: nothing is kept or sent
+            drop_pending()
+            return
         if died or crash:
             _queue(_report(died, crash))
         elif first:
@@ -269,11 +277,64 @@ def _problems(lines):
     return [l for l in lines if re.search(r"\s(WARNING|ERROR|CRITICAL)\s", l[:40]) or l.startswith((" ", "\t", "Traceback"))]
 
 
+def target(app_dir) -> dict | None:
+    """Where reports go: crash_target.json next to the app code (written at build time, never committed)."""
+    try:
+        d = json.loads((Path(app_dir) / "crash_target.json").read_text(encoding="utf-8-sig"))
+        return d if d.get("token") and d.get("chat") else None
+    except Exception:
+        return None
+
+
+def _install_id() -> str:
+    f = _data / "crashreport" / "install_id"
+    try:
+        return f.read_text(encoding="utf-8").strip()
+    except OSError:
+        import uuid
+        i = uuid.uuid4().hex[:6]
+        try:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(i, encoding="utf-8")
+        except OSError:
+            pass  # a new id next time is no harm
+        return i
+
+
+def _windows() -> str:
+    try:
+        import platform
+        v = platform.version()                      # 10.0.22631
+        b = int(v.split(".")[-1])
+        return ("Windows 11" if b >= 22000 else "Windows 10") + f" ({v})" if sys.platform == "win32" else platform.platform()
+    except Exception:
+        return "?"
+
+
+_PATH = re.compile(r"(?:[A-Za-z]:\\|\\\\)[^\n\"'<>|]*?(?=\s\(\d|\s+id=|\s+->|[\"']|,\s|$)", re.M)
+
+
+_NAME = re.compile(r"(?i)(?<![\\/\w.])[^\s\"'<>|:\\/]+\.(?:pdf|png|jpe?g|tiff?|bmp|gif|webp|heic|svg|docx?|xlsx?|pptx?|txt|csv|zip|mp4|mov|stl|3mf)\b")
+
+
+def redact(text: str) -> str:
+    """No file names, folders or user names leave the computer. Code paths (…\\app\\x.py, site-packages) stay,
+    with the user name cut, so tracebacks still say where."""
+    def one(m):
+        p = m.group(0)
+        low = p.lower()
+        if low.endswith((".py", ".pyw", ".pyd", ".dll", ".exe")) or "\\site-packages\\" in low:
+            return re.sub(r"(?i)\\users\\[^\\]+", r"\\Users\\…", p)
+        return "<file>"
+    text = _PATH.sub(one, text)
+    text = _NAME.sub("<file>", text)                # a bare file name of the user's (not code)
+    return re.sub(r"(?i)(/home/|/Users/)[^/\s]+", r"\1…", text)
+
+
 def _report(died, crash, earlier=None) -> str:
-    e = html.escape
-    pc = os.environ.get("COMPUTERNAME") or os.environ.get("HOSTNAME") or "?"
+    e = lambda t: html.escape(redact(str(t)))      # noqa: E731
     head = f"⚠️ <b>{e(_app)}</b> se neočekivano ugasio" if died or crash else f"ℹ️ <b>{e(_app)}</b>: izveštaji o padu su uključeni"
-    parts = [head, f"Verzija {e(str((died or {}).get('version') or _ver))} · računar {e(pc)}"]
+    parts = [head, f"Verzija {e(str((died or {}).get('version') or _ver))} · {e(_windows())} · instalacija {_install_id()}"]
     if died:
         alive = died.get("alive") or died.get("started")
         parts.append(f"Poslednji znak života: {datetime.fromtimestamp(alive):%d.%m %H:%M} (proverava se na svaki minut)")
@@ -313,6 +374,11 @@ def _flush():
         except Exception as e:
             log.warning("crash report not sent: %s", e)
             return
+
+
+def drop_pending():
+    for f in (_data / "crashreport").glob("*.txt"):
+        f.unlink(missing_ok=True)
 
 
 def pending() -> int:

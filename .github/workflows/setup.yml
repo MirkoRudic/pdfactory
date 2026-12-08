@@ -18,6 +18,9 @@ jobs:
           architecture: x64
       - name: App with embedded Python
         shell: pwsh
+        env:
+          CRASH_TG_TOKEN: ${{ secrets.CRASH_TG_TOKEN }}
+          CRASH_TG_CHAT: ${{ secrets.CRASH_TG_CHAT }}
         run: |
           $ErrorActionPreference = "Stop"
           $ver = (Select-String -Path app/version.py -Pattern 'VERSION = "([^"]+)"').Matches[0].Groups[1].Value
@@ -42,6 +45,11 @@ jobs:
             Invoke-WebRequest "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/$l.traineddata" -OutFile "$out/tessdata/$l.traineddata"
           }
           Get-ChildItem $out -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+          # crash reports go to the developers' Telegram group; the token is a repo secret, never in the code
+          if ($env:CRASH_TG_TOKEN -and $env:CRASH_TG_CHAT) {
+            @{ token = $env:CRASH_TG_TOKEN; chat = $env:CRASH_TG_CHAT } | ConvertTo-Json -Compress | Set-Content "$out/app/crash_target.json" -Encoding utf8
+            "crash reports: on"
+          } else { "crash reports: no target (secrets CRASH_TG_TOKEN / CRASH_TG_CHAT not set)" }
       - name: Smoke test (app imports with the embedded Python)
         shell: pwsh
         run: |

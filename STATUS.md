@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.17 (8.12.): izveštaji o padu bez podešavanja kod korisnika: cilj ugrađuje build iz GitHub tajni, u Log samo prekidač (podrazumevano uključen); bez imena fajlova, foldera i imena računara (crashreport 1.1). Čeka tajne CRASH_TG_TOKEN i CRASH_TG_CHAT.
 - 0.6.15 (8.12.): Settings po UI12 (dve kolone, settingsnav.js 1.1): General, Log (na vrhu Crash reports) (lista odmah u oblasti, period, pretraga, Open folder), Version, About (bez „More“), Uninstall.
 - 0.6.14 (8.12.): uzrok padova u radionici (crash.log): Windows prozor „Open with“ (izbor podrazumevanog) u niti app → 0x80010108, sada u posebnom procesu; pad pri izlasku u pythonnet unload (hardexit 1.1); crash.log dobija liniju sa vremenom pri svakom startu.
 - 0.6.13 (8.12.): izveštaj o padu u Telegram grupu (Settings → Crash reports, modul crashreport 1.0); povod: pad na Ctrl+Shift+P u radionici 8.12, uzrok nepoznat (dnevnik je samo na tom računaru).

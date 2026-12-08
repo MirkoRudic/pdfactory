@@ -42,11 +42,12 @@ DEFAULTS = {
     "last_dir": "",
     "last_printer": "",
     "close_to_tray": False,        # X on the window: False = PDFactory quits, True = it stays next to the clock
-    "crash_tg": {"token": "", "chat": "", "title": ""},   # L7: crash reports to Telegram (only on this computer)
+    "crash_reports": True,         # crash reports to the developers (crashreport, no personal data); user can turn off
 }
 settings.init(DATA / "settings.json", DEFAULTS)
 tempdir.init(DATA / "tmp")
-crashreport.init("PDFactory", version.VERSION, DATA, "pdfactory", lambda: settings.load().get("crash_tg"))
+crashreport.init("PDFactory", version.VERSION, DATA, "pdfactory",
+                 lambda: crashreport.target(APP) if settings.load().get("crash_reports", True) else False)
 pdfops.init_session(DATA / "session")
 update.init(APP_DIR, version_file="app/version.py", launcher="PDFactory.pyw")
 applog.auto_trim(settings.load().get("log_auto_trim_mb", 500))
@@ -459,35 +460,7 @@ def get_settings():
             "autostart": winsetup.autostart_enabled(), "is_default": winsetup.is_default(),
             "windows": winsetup.WIN, "git": (APP_DIR / ".git").exists() or winsetup.INSTALLED,
             "installed": winsetup.INSTALLED, "close_to_tray": bool(s.get("close_to_tray")),
-            "crash": {"on": bool(s["crash_tg"].get("token") and s["crash_tg"].get("chat")),
-                      "title": s["crash_tg"].get("title", ""), "pending": crashreport.pending()}}
-
-
-@app.post("/api/crash/setup")
-def crash_setup(body: dict = Body(...)):
-    """Settings: bot token -> the group the bot was added to. The token stays in data/settings.json only."""
-    token = (body.get("token") or "").strip()
-    s = settings.load()
-    if not token:
-        s["crash_tg"] = {"token": "", "chat": "", "title": ""}
-        settings.save(s)
-        return {"ok": True}
-    try:
-        chat, title = crashreport.find_group(token)
-    except Exception as e:
-        log.warning("crash reports: bot not reachable: %s", e)
-        return {"ok": False, "error": "The bot did not answer. Check the token."}
-    if not chat:
-        return {"ok": False, "error": "No group found. Add the bot to the group, write any message there, then try again."}
-    s["crash_tg"] = {"token": token, "chat": chat, "title": title}
-    settings.save(s)
-    try:
-        crashreport.send_test(s["crash_tg"])
-    except Exception as e:
-        log.warning("crash reports: test message failed: %s", e)
-        return {"ok": False, "error": "Group found, but the bot cannot write there."}
-    log.info("crash reports go to %s", title)
-    return {"ok": True, "title": title}
+            "crash_reports": bool(s.get("crash_reports", True))}
 
 
 @app.post("/api/settings")
@@ -500,6 +473,10 @@ def set_settings(body: dict = Body(...)):
             s[k] = body[k]
     if "close_to_tray" in body:
         s["close_to_tray"] = bool(body["close_to_tray"])
+    if "crash_reports" in body:
+        s["crash_reports"] = bool(body["crash_reports"])
+        if not s["crash_reports"]:
+            crashreport.drop_pending()          # turned off: what waits is not sent later either
     settings.save(s)
     if "autostart" in body:
         winsetup.set_autostart(bool(body["autostart"]))

@@ -1479,24 +1479,8 @@ async function settingsDlg() {
 
       // ---- Log: crash reports on top, then the list right here, no extra click (UI12)
       const lg = sec("Log");
-      const cr = lg;
-      if (s.crash.on) {
-        const ok = document.createElement("span"); ok.className = "ok isdef";
-        ok.innerHTML = `${icon("check")}${esc(s.crash.title || "Telegram")}`;
-        const box = document.createElement("div"); box.className = "row-btns";
-        box.append(ok, btn("Turn off", async () => { await api("/api/crash/setup", { body: { token: "" } }); s = await api("/api/settings"); draw(); }));
-        srow(cr, "Crash reports", box, "If PDFactory closes unexpectedly, the next start sends a short report there");
-      } else {
-        const inp = document.createElement("input"); inp.type = "password"; inp.placeholder = "Bot token"; inp.autocomplete = "off";
-        const box = document.createElement("div"); box.className = "row-btns";
-        box.append(inp, btn("Connect", async () => {
-          const res = await api("/api/crash/setup", { body: { token: inp.value } }).catch(() => null);
-          if (!res || !res.ok) { await vd.message((res && res.error) || "Not connected."); return; }
-          s = await api("/api/settings"); draw();
-        }));
-        srow(cr, "Crash reports", box, "If PDFactory closes unexpectedly, the next start sends a short report (error and the last log lines) to a Telegram group");
-      }
-
+      srow(lg, "Send crash reports", tgl(s.crash_reports, async () => { s = await api("/api/settings", { body: { crash_reports: !s.crash_reports } }); draw(); }),
+        "If PDFactory closes unexpectedly, the next start sends the developers the error and the last log lines. No file names, folders or personal data.");
       const ctl = document.createElement("div"); ctl.className = "log-ctl";
       const q = document.createElement("input"); q.placeholder = "Search";
       let only = false, days = 3;
@@ -1558,7 +1542,7 @@ async function settingsDlg() {
       const about = document.createElement("div"); about.className = "about";
       about.innerHTML = `
         <p>PDFactory reads and edits PDF files on this computer. A small local server (127.0.0.1) does the PDF work and this window
-        shows it. Files never leave the computer; the internet is used only to check for and download updates and, if you turn on crash reports, to send them to your Telegram group.
+        shows it. Files never leave the computer; the internet is used only to check for and download updates and, to send crash reports (no file names or personal data; can be turned off in Log).
         No account, no subscription, no AI tokens.</p>
         <p>Made by Mirko Rudić with Claude Opus 5.5 (Anthropic).</p>
         <div class="lic">${[["PyMuPDF / MuPDF", "PDF engine", "AGPL 3.0"], ["Tesseract OCR", "text recognition", "Apache 2.0"],
