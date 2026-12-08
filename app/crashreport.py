@@ -1,4 +1,4 @@
-"""VAJB crashreport 1.1 - when the app ended without a clean shutdown, the next start sends a short report
+"""VAJB crashreport 1.2 - when the app ended without a clean shutdown, the next start sends a short report
 to Telegram (RULES.md L9). From PDFactory 0.6.13 (08.12.2026: PDFactory closed in the workshop on Ctrl+Shift+P,
 the log was only on that computer).
 
@@ -22,6 +22,8 @@ data/crashreport/ (at most 10). The user never sees a token: the build writes cr
 (CRASH_TG_TOKEN, CRASH_TG_CHAT), the repo never holds it (public repos). The user can only turn reports off.
 1.1 (08.12.2026): reports carry no personal data: paths and file names become <file> (the app's own paths stay,
 with the user name cut), the computer is an anonymous install id + Windows version, not its name.
+1.2 (08.12.2026): message format of L9 (icon, app, version, kind / Windows · install / cause / #App / expandable
+details); the same cause from the same install edits the earlier message (×N) instead of posting again.
 Standard library only; never raises into the app.
 """
 import atexit
@@ -331,44 +333,124 @@ def redact(text: str) -> str:
     return re.sub(r"(?i)(/home/|/Users/)[^/\s]+", r"\1…", text)
 
 
-def _report(died, crash, earlier=None) -> str:
+def _cause(died_lines, crash) -> str:
+    """One line: the fatal error and the first frame in the app's own code, e.g.
+    'Windows fatal exception 0x80010108 · winsetup.py:408 _open_with_dialog'."""
+    if crash:
+        blocks = re.split(r"(?m)^(?=Windows fatal exception|Fatal Python error)", crash)
+        last = blocks[-1] if blocks else crash
+        m = re.match(r"(Windows fatal exception|Fatal Python error):?\s*(?:code\s*)?(.*)", last)
+        what = f"{m.group(1)} {m.group(2).strip()}".strip() if m else last.splitlines()[0][:120]
+        cur = last.split("Current thread", 1)[-1]
+        for fm in re.finditer(r'File "([^"]+)", line (\d+) in (\S+)', cur):
+            path = fm.group(1).replace("/", "\\")
+            if "site-packages" not in path.lower() and path.lower().endswith((".py", ".pyw")) and ("\\app\\" in path.lower() or path.lower().endswith(".pyw")):
+                return f"{what} · {path.rsplit(chr(92), 1)[-1]}:{fm.group(2)} {fm.group(3)}"
+        fm = re.search(r'File "([^"]+)", line (\d+) in (\S+)', cur)
+        return f"{what} · {fm.group(1).replace('/', chr(92)).rsplit(chr(92), 1)[-1]}:{fm.group(2)} {fm.group(3)}" if fm else what
+    errs = [l for l in died_lines if re.search(r"\s(ERROR|CRITICAL)\s", l[:40])]
+    if errs:
+        return re.sub(r"^\S+ \S+\s+\S+\s+\S+\s+", "", errs[-1])[:160]
+    return "ugašen bez traga (proces prekinut ili nestanak struje)"
+
+
+def _last_crash(crash: str) -> str:
+    """The last fatal error with the stack of the thread that died (other threads left out)."""
+    blocks = [b for b in re.split(r"(?m)^(?=Windows fatal exception|Fatal Python error)", crash) if b.strip()]
+    last = blocks[-1] if blocks else crash
+    out = []
+    for i, line in enumerate(last.splitlines()):
+        if i > 1 and not line.strip() and any("File " in l for l in out):
+            break                                   # end of the first stack (the thread that died)
+        out.append(line)
+    n = len(blocks)
+    return ("\n".join(out[:30]) + (f"\n(u crash.log još {n - 1} ranijih padova)" if n > 1 else ""))[:1500]
+
+
+def _report(died, crash, earlier=None) -> dict:
+    """L9 format (Mirko, 08.12.2026):
+        🔴 PDFactory 0.6.18 - pad
+        Windows 10 (19045) · instalacija a3f9c1
+        Windows fatal exception 0x80010108 · winsetup.py:408 _open_with_dialog
+        #PDFactory
+        ▸ details (expandable): errors of that run, last 20 log lines, crash.log"""
     e = lambda t: html.escape(redact(str(t)))      # noqa: E731
-    head = f"⚠️ <b>{e(_app)}</b> se neočekivano ugasio" if died or crash else f"ℹ️ <b>{e(_app)}</b>: izveštaji o padu su uključeni"
-    parts = [head, f"Verzija {e(str((died or {}).get('version') or _ver))} · {e(_windows())} · instalacija {_install_id()}"]
+    ver = str((died or {}).get("version") or _ver)
+    lines = []
     if died:
         alive = died.get("alive") or died.get("started")
-        parts.append(f"Poslednji znak života: {datetime.fromtimestamp(alive):%d.%m %H:%M} (proverava se na svaki minut)")
         lines = _log_lines(died.get("started", alive), alive)
+    if died or crash:
+        kind, icon = "pad", "🔴"
+        cause = _cause(lines, crash)
+    else:
+        kind, icon = "greške pre uključivanja izveštaja", "ℹ️"
+        cause = re.sub(r"^\S+ \S+\s+\S+\s+\S+\s+", "", (earlier or ["?"])[-1])[:160]
+    tag = "#" + re.sub(r"\W", "", _app)
+    head = [f"{icon} <b>{e(_app)} {e(ver)} - {kind}</b>", f"{e(_windows())} · instalacija {_install_id()}", e(cause), tag]
+    det = []
+    if died:
+        det.append(f"Poslednji znak života: {datetime.fromtimestamp(died.get('alive') or died.get('started')):%d.%m %H:%M}")
         problems = _problems(lines)
         if problems:
-            parts.append("<b>Greške u tom radu:</b>\n<pre>" + e("\n".join(problems[-25:])[-1500:]) + "</pre>")
-        parts.append("<b>Poslednje linije dnevnika:</b>\n<pre>" + e("\n".join(lines[-20:])[-1500:]) + "</pre>")
+            det.append("— Greške u tom radu —\n" + "\n".join(problems[-25:])[-1200:])
+        det.append("— Poslednje linije dnevnika —\n" + "\n".join(lines[-20:])[-1200:])
     if earlier:
-        parts.append("<b>Greške iz poslednja 24 h (pre uključivanja izveštaja):</b>\n<pre>" + e("\n".join(earlier[-30:])[-2500:]) + "</pre>")
+        det.append("— Greške iz poslednja 24 h —\n" + "\n".join(earlier[-30:])[-2000:])
     if crash:
-        parts.append("<b>crash.log:</b>\n<pre>" + e(crash[-1500:]) + "</pre>")
-    text = "\n\n".join(parts)
-    return text[:4000]
+        det.append("— crash.log (poslednji pad, nit koja je pala) —\n" + _last_crash(crash))
+    body = "\n".join(head)
+    if det:
+        room = 3900 - len(body)
+        body += "\n\n<blockquote expandable>" + e("\n\n".join(det))[:max(0, room)] + "</blockquote>"
+    sig = re.sub(r"\d{2,}", "#", f"{_install_id()}|{ver}|{cause}")      # same install, version and cause = same report
+    return {"text": body, "sig": sig, "head": "\n".join(head)}
 
 
-def _queue(text):
+def _queue(rep):
     d = _data / "crashreport"
     d.mkdir(parents=True, exist_ok=True)
-    (d / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}.txt").write_text(text, encoding="utf-8")
-    old = sorted(d.glob("*.txt"))
+    (d / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+    old = sorted(list(d.glob("*.json")) + list(d.glob("*.txt")))
     for f in old[:-MAX_PENDING]:
         f.unlink(missing_ok=True)
     log.warning("previous run ended without a clean shutdown: report queued")
 
 
 def _flush():
-    """Sends waiting reports; whatever fails stays for the next start."""
+    """Sends waiting reports; whatever fails stays for the next start. The same cause from the same install does
+    not post a new message: the earlier one gets '×N · poslednji put HH:MM' (edited), so the group stays readable."""
     cfg = (_config() if _config else None) or {}
     if not (cfg.get("token") and cfg.get("chat")):
         return
-    for f in sorted((_data / "crashreport").glob("*.txt")):
+    d = _data / "crashreport"
+    for f in sorted(list(d.glob("*.json")) + list(d.glob("*.txt"))):
         try:
-            _send(cfg, f.read_text(encoding="utf-8"))
+            if f.suffix == ".txt":
+                _send(cfg, f.read_text(encoding="utf-8"))
+            else:
+                rep = json.loads(f.read_text(encoding="utf-8"))
+                st = _load_state()
+                seen = st.setdefault("sent", {})
+                old = seen.get(rep["sig"])
+                if old and old.get("id"):
+                    old["n"] = old.get("n", 1) + 1
+                    text = old["text"].replace("\n#", f"\n×{old['n']} · poslednji put {datetime.now():%d.%m %H:%M}\n#", 1) \
+                        if "\n×" not in old["text"] else re.sub(r"\n×\d+ · poslednji put [^\n]+\n",
+                                                                f"\n×{old['n']} · poslednji put {datetime.now():%d.%m %H:%M}\n", old["text"], 1)
+                    try:
+                        _call(cfg["token"], "editMessageText", chat_id=cfg["chat"], message_id=old["id"], text=text,
+                              parse_mode="HTML", disable_web_page_preview="true")
+                        old["text"] = text
+                    except Exception as ex:                  # too old to edit, deleted...: a new message
+                        log.info("edit failed (%s): new message", ex)
+                        old.update(id=_send(cfg, rep["text"]).get("message_id"), text=rep["text"], n=1)
+                else:
+                    msg = _send(cfg, rep["text"])
+                    seen[rep["sig"]] = {"id": msg.get("message_id"), "text": rep["text"], "n": 1}
+                    for k in list(seen)[:-50]:              # keep the last 50 causes
+                        seen.pop(k)
+                _save_state(st)
             f.unlink(missing_ok=True)
             log.info("crash report sent (%s)", f.name)
         except Exception as e:
@@ -377,13 +459,13 @@ def _flush():
 
 
 def drop_pending():
-    for f in (_data / "crashreport").glob("*.txt"):
+    for f in list((_data / "crashreport").glob("*.txt")) + list((_data / "crashreport").glob("*.json")):
         f.unlink(missing_ok=True)
 
 
 def pending() -> int:
     try:
-        return len(list((_data / "crashreport").glob("*.txt")))
+        return len(list((_data / "crashreport").glob("*.txt")) + list((_data / "crashreport").glob("*.json")))
     except Exception:
         return 0
 
@@ -399,7 +481,7 @@ def _call(token, method, **params):
 
 
 def _send(cfg, text):
-    _call(cfg["token"], "sendMessage", chat_id=cfg["chat"], text=text, parse_mode="HTML",
+    return _call(cfg["token"], "sendMessage", chat_id=cfg["chat"], text=text, parse_mode="HTML",
           disable_web_page_preview="true")
 
 

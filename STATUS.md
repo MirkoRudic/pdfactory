@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.19 (8.12.): izveštaj o padu u formatu L9 (crashreport 1.2): uzrok u jednom redu, detalji na klik, isti pad = ista poruka ×N.
 - 0.6.18 (8.12.): prvi build sa ciljem izveštaja (tajne CRASH_TG_TOKEN/CRASH_TG_CHAT, grupa AppReports, bot VAJB reports).
 - 0.6.17 (8.12.): izveštaji o padu bez podešavanja kod korisnika: cilj ugrađuje build iz GitHub tajni, u Log samo prekidač (podrazumevano uključen); bez imena fajlova, foldera i imena računara (crashreport 1.1). Čeka tajne CRASH_TG_TOKEN i CRASH_TG_CHAT.
 - 0.6.15 (8.12.): Settings po UI12 (dve kolone, settingsnav.js 1.1): General, Log (na vrhu Crash reports) (lista odmah u oblasti, period, pretraga, Open folder), Version, About (bez „More“), Uninstall.
