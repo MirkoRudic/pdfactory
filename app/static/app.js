@@ -1477,14 +1477,15 @@ async function settingsDlg() {
         }
       }
 
-      // ---- Crash reports
-      const cr = sec("Crash reports");
+      // ---- Log: crash reports on top, then the list right here, no extra click (UI12)
+      const lg = sec("Log");
+      const cr = lg;
       if (s.crash.on) {
         const ok = document.createElement("span"); ok.className = "ok isdef";
         ok.innerHTML = `${icon("check")}${esc(s.crash.title || "Telegram")}`;
         const box = document.createElement("div"); box.className = "row-btns";
         box.append(ok, btn("Turn off", async () => { await api("/api/crash/setup", { body: { token: "" } }); s = await api("/api/settings"); draw(); }));
-        srow(cr, "Telegram group", box, "If PDFactory closes unexpectedly, the next start sends a short report there");
+        srow(cr, "Crash reports", box, "If PDFactory closes unexpectedly, the next start sends a short report there");
       } else {
         const inp = document.createElement("input"); inp.type = "password"; inp.placeholder = "Bot token"; inp.autocomplete = "off";
         const box = document.createElement("div"); box.className = "row-btns";
@@ -1493,11 +1494,9 @@ async function settingsDlg() {
           if (!res || !res.ok) { await vd.message((res && res.error) || "Not connected."); return; }
           s = await api("/api/settings"); draw();
         }));
-        srow(cr, "Telegram bot", box, "If PDFactory closes unexpectedly, the next start sends a short report (error and the last log lines) to a Telegram group");
+        srow(cr, "Crash reports", box, "If PDFactory closes unexpectedly, the next start sends a short report (error and the last log lines) to a Telegram group");
       }
 
-      // ---- Log: the list right here, no extra click (UI12)
-      const lg = sec("Log");
       const ctl = document.createElement("div"); ctl.className = "log-ctl";
       const q = document.createElement("input"); q.placeholder = "Search";
       let only = false, days = 3;
