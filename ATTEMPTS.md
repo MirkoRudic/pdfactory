@@ -26,3 +26,5 @@ Format: datum / verzija — šta je probano → **radi / ne radi / delimično** 
 ## Prozor
 - 0.5.3–0.5.4 — Edge `--app`: X zatvara odmah, pokretač prati prozor po naslovu i ponovo ga otvara da pita → **delimično** (prozor nestane pa se vrati).
 - 30.11 / 0.6.0 — sopstveni prozor (pywebview 6.2.1 + WebView2, pythonnet 3.2.1) → **radi** na laptopu (Python 3.14): pitanje na X bez nestajanja, dvoklik na PDF u isti prozor, bez Edge menija.
+- 8.12 — SHOpenWithDialog u niti app (CoInitialize, bez petlje poruka) → **ne radi**: Windows fatal exception 0x80010108 (RPC_E_DISCONNECTED) obori celu app (5× u crash.log u radionici). Sada u posebnom kratkom procesu (`_open_with_isolated`).
+- 8.12 — atexit pythonnet.unload pozvan iz druge niti dok radi prozor (hardexit 1.0) → **ne radi**: access violation pri izlasku. hardexit 1.1 ga odjavljuje.

@@ -68,7 +68,7 @@ def start():
         _write_marker(time.time())
         atexit.register(_clean_exit)
         threading.Thread(target=_heartbeat, name="crashreport-heartbeat", daemon=True).start()
-        threading.Thread(target=_check, args=(prev,), name="crashreport", daemon=True).start()
+        threading.Thread(target=_check_then_mark, args=(prev,), name="crashreport", daemon=True).start()
     except Exception as e:
         log.warning("start: %s", e)
 
@@ -200,7 +200,18 @@ def _crash_log_new() -> str:
         text = fh.read().decode("utf-8", errors="replace")
     st["crash_size"] = size
     _save_state(st)
+    if not any(l.strip() and not l.startswith("=== ") for l in text.splitlines()):
+        return ""                                   # only our own start lines: nothing crashed
     return text.strip()
+
+
+def _mark_crash_log():
+    """faulthandler writes no time: a start line per run tells which run a crash belongs to."""
+    try:
+        with open(_data / "logs" / "crash.log", "a", encoding="utf-8") as fh:
+            fh.write(f"=== {_app} {_ver} pid {os.getpid()} start {datetime.now():%Y-%m-%d %H:%M:%S}\n")
+    except Exception:
+        pass  # best effort
 
 
 def _load_state() -> dict:
@@ -216,6 +227,17 @@ def _save_state(st):
         _state_file().write_text(json.dumps(st), encoding="utf-8")
     except Exception as e:
         log.warning("state: %s", e)
+
+
+def _check_then_mark(prev):
+    _check(prev)
+    _mark_crash_log()
+    st = _load_state()
+    try:
+        st["crash_size"] = (_data / "logs" / "crash.log").stat().st_size     # our own line is not news
+        _save_state(st)
+    except OSError:
+        pass
 
 
 def _check(prev):

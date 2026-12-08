@@ -451,9 +451,26 @@ def _open_with_dialog(ext: str) -> bool:
     return hr in (0, 0x800704C7)                    # S_OK or cancelled by the user
 
 
+def _open_with_isolated(ext: str):
+    """SHOpenWithDialog in its own short process. In a thread of the app it took the whole app down: Windows fatal
+    exception 0x80010108 (RPC_E_DISCONNECTED) inside SHOpenWithDialog, 5 times in crash.log on the workshop computer
+    (PDFactory, 08.12.2026). Returns True (picked or cancelled), False (dialog not available: use Settings),
+    None (the helper itself crashed: the user may already have picked, so nothing more is opened)."""
+    code = ("import sys; sys.path.insert(0, %r); import winsetup; "
+            "sys.exit(0 if winsetup._open_with_dialog(%r) else 1)") % (str(Path(__file__).resolve().parent), ext)
+    try:
+        r = subprocess.run([pythonw(), "-c", code], timeout=900, creationflags=0x08000000)
+    except Exception as e:
+        log.warning("open-with helper: %s", e)
+        return False
+    log.info("open-with dialog %s: helper exit %s", ext, r.returncode)
+    return True if r.returncode == 0 else False if r.returncode == 1 else None
+
+
 def _choose_default():
     try:
-        if _open_with_dialog(".pdf"):
+        ok = _open_with_isolated(".pdf")
+        if ok is not False:
             return
     except Exception:
         log.exception("open-with dialog failed")

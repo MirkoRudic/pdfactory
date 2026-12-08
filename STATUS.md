@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.14 (8.12.): uzrok padova u radionici (crash.log): Windows prozor „Open with“ (izbor podrazumevanog) u niti app → 0x80010108, sada u posebnom procesu; pad pri izlasku u pythonnet unload (hardexit 1.1); crash.log dobija liniju sa vremenom pri svakom startu.
 - 0.6.13 (8.12.): izveštaj o padu u Telegram grupu (Settings → Crash reports, modul crashreport 1.0); povod: pad na Ctrl+Shift+P u radionici 8.12, uzrok nepoznat (dnevnik je samo na tom računaru).
 - 0.6.12 (4.12.): zum dole desno, tanji klizač; broj strane dole levo.
 - 0.6.11 (4.12.): komande za zum dole levo (Fit page, procenat sa listom, -, klizač, +); broj strane dole desno.
@@ -28,7 +29,7 @@
 - Installer `PDFactory-Setup.exe` pravi GitHub Actions na svaki push; gotov fajl na grani `dist`. Deli se drugarima.
 
 ## Otvoreno
-- 8.12: PDFactory se ugasio u radionici na Ctrl+Shift+P (štampa). Uzrok nepoznat; čeka izveštaj iz radionice (crash.log i greške iz poslednja 24 h idu pri prvom startu 0.6.13 kad se poveže Telegram).
+- 8.12: pad u radionici prijavljen na Ctrl+Shift+P; crash.log bez vremena pokazuje samo padove u „Open with“ i pri izlasku (popravljeno u 0.6.14). Veza sa Ctrl+Shift+P nije potvrđena — ako se ponovi, izveštaj o padu će imati vreme.
 - Nije potvrđeno na pravom Windows-u: štampa, Windows prozori za otvaranje/čuvanje, installer i deinstalacija, tiho ažuriranje, gašenje Edge „Help me write“.
 - 0.3.6 na drugom računaru: „Update“ ugasio app, verzija ostala ista — uzrok nije utvrđen (od 0.3.8 postoji `setup.log`).
 - Kod za staro ime (pre 0.4.0) može da se obriše kad sve kopije pređu 0.4.0.
