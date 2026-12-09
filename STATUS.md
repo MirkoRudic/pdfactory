@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.23 (9.12.): test u radionici na 0.6.21 prošao (Ctrl+Shift+P, Printer settings L18050 bez zamrzavanja, Open with bez pada). Zamrzavanje + restart Windows-a se sada prijavljuje (crashreport 1.5).
 - 0.6.22 (9.12.): pad pri izlasku na laptopu (access violation, clr_loader _release iz hardexit dok radi prozor) — hardexit 1.2; crashreport 1.4.
 - 0.6.21 (8.12.): Printer settings više ne zamrzava app (pywin32 DocumentProperties držao GIL → server, prozor i prozor drajvera stali; sada ctypes); „Update now“ ne pokreće installer dvaput; crashreport 1.3 (state.json nije izveštaj).
 - 0.6.19 (8.12.): izveštaj o padu u formatu L9 (crashreport 1.2): uzrok u jednom redu, detalji na klik, isti pad = ista poruka ×N.
@@ -35,7 +36,6 @@
 - Installer `PDFactory-Setup.exe` pravi GitHub Actions na svaki push; gotov fajl na grani `dist`. Deli se drugarima.
 
 ## Otvoreno
-- 8.12: pad u radionici prijavljen na Ctrl+Shift+P; crash.log bez vremena pokazuje samo padove u „Open with“ i pri izlasku (popravljeno u 0.6.14). Veza sa Ctrl+Shift+P nije potvrđena — ako se ponovi, izveštaj o padu će imati vreme.
 - Nije potvrđeno na pravom Windows-u: štampa, Windows prozori za otvaranje/čuvanje, installer i deinstalacija, tiho ažuriranje, gašenje Edge „Help me write“.
 - 0.3.6 na drugom računaru: „Update“ ugasio app, verzija ostala ista — uzrok nije utvrđen (od 0.3.8 postoji `setup.log`).
 - Kod za staro ime (pre 0.4.0) može da se obriše kad sve kopije pređu 0.4.0.

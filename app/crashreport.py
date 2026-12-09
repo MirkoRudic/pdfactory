@@ -1,4 +1,4 @@
-"""VAJB crashreport 1.4 - when the app ended without a clean shutdown, the next start sends a short report
+"""VAJB crashreport 1.5 - when the app ended without a clean shutdown, the next start sends a short report
 to Telegram (RULES.md L9). From PDFactory 0.6.13 (08.12.2026: PDFactory closed in the workshop on Ctrl+Shift+P,
 the log was only on that computer).
 
@@ -12,7 +12,8 @@ the log was only on that computer).
 How a crash is recognised: start() writes data/running.json {pid, started} and refreshes it every minute; a clean exit
 (atexit, also hardexit.exit) deletes it. At the next start a leftover file whose pid is no longer alive means the
 process died (native crash, killed, power loss). Windows shutdown / restart is not a crash: skipped when the System
-event log has a shutdown event (1074, 6006, Kernel-General 13) after the last sign of life, or Windows booted since.
+event log has a shutdown event (1074, 6006, Kernel-General 13) after the last sign of life, or Windows booted since -
+unless the last sign of life was more than HANG_S before that event (frozen app, see 1.5).
 New content in data/logs/crash.log (faulthandler, applog L5) is always reported.
 
 The report: app, version, computer, last sign of life, crash.log part, problem lines and the last log lines of
@@ -26,6 +27,8 @@ with the user name cut), the computer is an anonymous install id + Windows versi
 details); the same cause from the same install edits the earlier message (×N) instead of posting again.
 1.3 (08.12.2026): state.json was taken for a waiting report; the queue log line names the cause.
 1.4 (09.12.2026): a crash while quitting says "pri gašenju" in the cause line.
+1.5 (09.12.2026): a run that stopped beating more than 3 min before Windows went down was frozen: reported as
+"zamrzavanje" (before, a restart to get out of a frozen app hid it as a normal Windows shutdown).
 Standard library only; never raises into the app.
 """
 import atexit
@@ -149,29 +152,34 @@ def _pid_alive(pid) -> bool:
         return False
 
 
-def _windows_went_down_after(t: float) -> bool:
-    """Shutdown, restart or log-off after time t (not a crash)."""
+def _windows_down_after(t: float):
+    """Windows shut down / restarted / logged off after time t: (True, when) - when is the event time if the
+    System log has it, else None. (False, None) if not (a crash)."""
     if sys.platform != "win32":
-        return False
+        return False, None
+    try:
+        q = "*[System[(EventID=1074 or EventID=6006 or EventID=13)]]"
+        out = subprocess.run(["wevtutil", "qe", "System", f"/q:{q}", "/rd:true", "/c:5", "/f:xml"],
+                             capture_output=True, text=True, timeout=15, creationflags=0x08000000).stdout
+        times = [datetime.strptime(x[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()   # UTC
+                 for x in re.findall(r"SystemTime='([^']+)'", out)]
+        later = [w for w in times if w >= t - 120]
+        if later:
+            return True, min(later)
+    except Exception as e:
+        log.info("event log not read: %s", e)
     try:
         import ctypes
         ctypes.windll.kernel32.GetTickCount64.restype = ctypes.c_ulonglong
         boot = time.time() - ctypes.windll.kernel32.GetTickCount64() / 1000
         if boot > t + 30:
-            return True
+            return True, None
     except Exception:
-        pass  # fall through to the event log
-    try:
-        q = "*[System[(EventID=1074 or EventID=6006 or EventID=13)]]"
-        out = subprocess.run(["wevtutil", "qe", "System", f"/q:{q}", "/rd:true", "/c:5", "/f:xml"],
-                             capture_output=True, text=True, timeout=15, creationflags=0x08000000).stdout
-        for s in re.findall(r"SystemTime='([^']+)'", out):
-            when = datetime.strptime(s[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()   # UTC
-            if when >= t - 120:
-                return True
-    except Exception as e:
-        log.info("event log not read: %s", e)
-    return False
+        pass  # no way to tell: treat as a crash
+    return False, None
+
+
+HANG_S = 180          # no sign of life this long before Windows went down = the app was frozen, not just closed
 
 
 def _log_lines(since: float, until: float) -> list[str]:
@@ -258,7 +266,12 @@ def _check(prev):
         died = None
         if prev and not _pid_alive(prev.get("pid")):
             alive = prev.get("alive") or prev.get("started") or 0
-            if _windows_went_down_after(alive):
+            down, when = _windows_down_after(alive)
+            if down and when and when - alive > HANG_S:
+                died = {**prev, "hang": when}      # frozen, then Windows was restarted (L18050 driver, 08.12.2026)
+                log.info("previous run (pid %s) was frozen from %s until Windows went down", prev.get("pid"),
+                         datetime.fromtimestamp(alive).strftime("%H:%M"))
+            elif down:
                 log.info("previous run (pid %s) ended with Windows, not a crash", prev.get("pid"))
             else:
                 died = prev
@@ -389,7 +402,11 @@ def _report(died, crash, earlier=None) -> dict:
     if died:
         alive = died.get("alive") or died.get("started")
         lines = _log_lines(died.get("started", alive), alive)
-    if died or crash:
+    if died and died.get("hang"):
+        kind, icon = "zamrzavanje", "🔴"
+        a, w = died.get("alive") or died.get("started"), died["hang"]
+        cause = f"bez odziva od {datetime.fromtimestamp(a):%d.%m %H:%M}, ugašen restartom Windows-a u {datetime.fromtimestamp(w):%H:%M}"
+    elif died or crash:
         kind, icon = "pad", "🔴"
         cause = _cause(lines, crash)
     else:
