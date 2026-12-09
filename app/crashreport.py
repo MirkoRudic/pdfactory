@@ -1,4 +1,4 @@
-"""VAJB crashreport 1.3 - when the app ended without a clean shutdown, the next start sends a short report
+"""VAJB crashreport 1.4 - when the app ended without a clean shutdown, the next start sends a short report
 to Telegram (RULES.md L9). From PDFactory 0.6.13 (08.12.2026: PDFactory closed in the workshop on Ctrl+Shift+P,
 the log was only on that computer).
 
@@ -25,6 +25,7 @@ with the user name cut), the computer is an anonymous install id + Windows versi
 1.2 (08.12.2026): message format of L9 (icon, app, version, kind / Windows · install / cause / #App / expandable
 details); the same cause from the same install edits the earlier message (×N) instead of posting again.
 1.3 (08.12.2026): state.json was taken for a waiting report; the queue log line names the cause.
+1.4 (09.12.2026): a crash while quitting says "pri gašenju" in the cause line.
 Standard library only; never raises into the app.
 """
 import atexit
@@ -342,6 +343,8 @@ def _cause(died_lines, crash) -> str:
         last = blocks[-1] if blocks else crash
         m = re.match(r"(Windows fatal exception|Fatal Python error):?\s*(?:code\s*)?(.*)", last)
         what = f"{m.group(1)} {m.group(2).strip()}".strip() if m else last.splitlines()[0][:120]
+        if re.search(r"hardexit\.py|_release|in unload", last):
+            what += " pri gašenju"                  # .NET runtime pulled away under the window (hardexit < 1.2)
         cur = last.split("Current thread", 1)[-1]
         for fm in re.finditer(r'File "([^"]+)", line (\d+) in (\S+)', cur):
             path = fm.group(1).replace("/", "\\")
