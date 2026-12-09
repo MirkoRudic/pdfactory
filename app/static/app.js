@@ -364,6 +364,32 @@ async function buildTextLayer(pg, it) {
     frag.appendChild(s);
   }
   tl.appendChild(frag); pg.appendChild(tl);
+  // links: web/mail addresses ask first (the address is shown, a PDF can hide a different one behind its text);
+  // links inside the document jump to that page at once
+  if (t.links && t.links.length) {
+    const ll = document.createElement("div"); ll.className = "lnks";
+    for (const l of t.links) {
+      const a = document.createElement("a");
+      const [x0, y0, x1, y1] = l.bbox;
+      a.style.cssText = `left:${x0 * sc}px;top:${y0 * sc}px;width:${(x1 - x0) * sc}px;height:${(y1 - y0) * sc}px`;
+      a.title = l.uri ? l.uri : `Page ${l.page + 1}`;
+      a.onclick = (e) => { e.preventDefault(); followLink(l, it); };
+      ll.appendChild(a);
+    }
+    pg.appendChild(ll);
+  }
+}
+async function followLink(l, it) {
+  if (l.uri) {
+    const ok = await vd.confirm(`Open this address?\n\n${l.uri}`, { ok: "Open" });
+    if (!ok) return;
+    const r = await api("/api/open-url", { body: { url: l.uri } }).catch((e) => ({ ok: false, error: String(e) }));
+    if (r && r.ok === false) await vd.message(r.error || "The link could not be opened.");
+    return;
+  }
+  const d = D(); if (!d) return;
+  const i = d.items.findIndex((x) => x.src === it.src && x.page === l.page);   // the page may have moved in "Pages"
+  if (i >= 0) scrollToPage(i);
 }
 
 // Copying text: the browser joins the word boxes with spaces only and keeps a trailing space; a double click

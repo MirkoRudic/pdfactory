@@ -300,7 +300,15 @@ def page_text(src_id: str, page: int):
                                   "bold": bool(sp["flags"] & 16) or "bold" in sp["font"].lower(),
                                   "italic": bool(sp["flags"] & 2) or "italic" in sp["font"].lower(),
                                   "color": "#%06x" % c})
-        return {"words": words, "spans": spans, "lines": lines}
+        links = []                                   # clickable links of the page (read mode)
+        for ln in p.get_links():
+            r = fitz.Rect(ln["from"]) * rm
+            box = [round(r.x0, 2), round(r.y0, 2), round(r.x1, 2), round(r.y1, 2)]
+            if ln.get("kind") == fitz.LINK_URI and ln.get("uri"):
+                links.append({"bbox": box, "uri": ln["uri"]})
+            elif ln.get("kind") in (fitz.LINK_GOTO, fitz.LINK_NAMED) and ln.get("page", -1) >= 0:
+                links.append({"bbox": box, "page": ln["page"]})
+        return {"words": words, "spans": spans, "lines": lines, "links": links}
 
 
 def ocr_rect(src_id: str, page: int, rect, lang: str, tessdata: str) -> str:

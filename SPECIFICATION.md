@@ -113,6 +113,9 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 ## Otvoreno (nije potvrđeno na pravom Windows-u)
 Štampa, Windows prozori za otvaranje/čuvanje, installer i deinstalacija, tiho ažuriranje, gašenje Edge „Help me write“.
 
+## Linkovi u PDF-u
+- U režimu čitanja linkovi rade na klik. Veb i mejl adresa prvo pita „Open this address?“ i prikazuje celu adresu (tekst u PDF-u može da sakrije drugu adresu); Open je otvara u pregledaču. Link na drugu stranu istog dokumenta odmah skroluje na nju. U režimu izmena linkovi ne smetaju alatima.
+
 ## Izveštaj o padu
 - Kad se PDFactory neočekivano ugasi, sledeći start pošalje razvojnom timu kratak izveštaj (greška, poslednje linije dnevnika, crash.log) u Telegram grupu. Korisnik ništa ne podešava; može samo da isključi (Settings → Log → Send crash reports, podrazumevano uključeno).
 - Bez ličnih podataka: imena fajlova i folderi postaju <file>, ime korisnika se seče iz putanja koda, računar je anonimni broj instalacije + verzija Windows-a. Gašenje Windows-a nije pad.

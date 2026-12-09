@@ -524,6 +524,18 @@ def get_log(days: int = 2, problems: bool = False, q: str = ""):
     return {"lines": applog.read(days, problems, q or None), "mb": applog.size_mb()}
 
 
+@app.post("/api/open-url")
+def open_url(body: dict = Body(...)):
+    """A link in a PDF, after the user confirmed the address in the app. Only web and mail addresses."""
+    url = str(body.get("url", "")).strip()
+    if not url.lower().startswith(("http://", "https://", "mailto:")) or any(c in url for c in "\r\n\x00"):
+        return err("Only web (http, https) and e-mail links can be opened.")
+    log.info("open link %s", url.split("?", 1)[0][:120])
+    import webbrowser
+    webbrowser.open(url)
+    return {"ok": True}
+
+
 @app.post("/api/log/open")
 def open_log_folder():
     """Settings → Log → Open folder (UI12)."""

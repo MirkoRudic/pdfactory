@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.24 (9.12.): linkovi u PDF-u rade (veb/mejl uz potvrdu sa adresom, unutrašnji odmah).
 - 0.6.23 (9.12.): test u radionici na 0.6.21 prošao (Ctrl+Shift+P, Printer settings L18050 bez zamrzavanja, Open with bez pada). Zamrzavanje + restart Windows-a se sada prijavljuje (crashreport 1.5).
 - 0.6.22 (9.12.): pad pri izlasku na laptopu (access violation, clr_loader _release iz hardexit dok radi prozor) — hardexit 1.2; crashreport 1.4.
 - 0.6.21 (8.12.): Printer settings više ne zamrzava app (pywin32 DocumentProperties držao GIL → server, prozor i prozor drajvera stali; sada ctypes); „Update now“ ne pokreće installer dvaput; crashreport 1.3 (state.json nije izveštaj).

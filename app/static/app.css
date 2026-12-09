@@ -98,6 +98,11 @@ main > section { flex: 1; min-width: 0; min-height: 0; }
 .tl { position: absolute; inset: 0; user-select: text; cursor: text; }
 .tl span { position: absolute; color: transparent; white-space: pre; transform-origin: 0 0; line-height: 1; }
 .tl span::selection { background: rgba(79, 143, 217, .35); }
+.lnks { position: absolute; inset: 0; pointer-events: none; }
+.lnks a { position: absolute; pointer-events: auto; cursor: pointer; border-radius: 2px; }
+.lnks a:hover { background: rgba(79, 143, 217, .15); outline: 1px solid rgba(79, 143, 217, .5); }
+body.mode-edit .lnks { display: none; }
+.vd-text { white-space: pre-line; overflow-wrap: anywhere; }
 .hit { position: absolute; background: rgba(255, 196, 0, .45); pointer-events: none; mix-blend-mode: multiply; }
 .hit.cur { background: rgba(255, 120, 0, .6); outline: 2px solid #ff7800; }
 body.mode-edit .tl { cursor: default; user-select: none; }
