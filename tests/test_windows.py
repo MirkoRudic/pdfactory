@@ -109,7 +109,9 @@ def crashreport_cycle():
     sent = []
     c._call = lambda token, method, **p: (sent.append((method, p.get("text", ""))), {"message_id": 1})[1]
     c.init("PDFactory", "test", d, "pdfactory", lambda: {"token": "x", "chat": 1})
-    down, when = c._windows_down_after(time.time() - 3600)
+    down, when = c._windows_down_after(time.time() - 3600)   # must run (wevtutil) without error
+    # a fresh CI machine has its own shutdown events in the log: the crash path is checked without them
+    c._windows_down_after = lambda t: (False, None)
     (d / "crashreport").mkdir()
     dead = subprocess.Popen([sys.executable, "-c", "pass"])
     dead.wait()
