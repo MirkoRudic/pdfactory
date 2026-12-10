@@ -122,3 +122,6 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 
 ## Opisi dugmića
 - Kad se kursor zadrži na dugmetu sa ikonicom, posle pola sekunde se pojavi kratak opis sa prečicom („Print (Ctrl+P)“), kao u Adobe-u (UI31).
+
+## Gornja traka
+- Levo: Open, Save (sa listom), Undo, Redo. Sredina: Read, Edit, Pages. Desno: pretraga (Ctrl+F, F3), Print, Settings, Quit. Ispod su samo kartice dokumenata, pa strana počinje odmah ispod njih (nema posebne trake za pretragu).

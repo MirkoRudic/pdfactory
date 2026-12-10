@@ -73,6 +73,10 @@
 <header class="top">
   <div class="lead">
     <button id="bOpen" data-tip="Open file (Ctrl+O)"><svg class="icon"><use href="#i-open"/></svg>Open</button>
+    <div class="split">
+      <button id="bSave" data-tip="Save (Ctrl+S)" class="primary"><svg class="icon"><use href="#i-save"/></svg>Save</button>
+      <button id="bSaveMenu" data-tip="Save as, Save a copy" class="primary sq" aria-label="More save options"><svg class="icon"><use href="#i-down"/></svg></button>
+    </div>
     <span class="hsep"></span>
     <button id="bUndo" data-tip="Undo (Ctrl+Z)" class="sq" aria-label="Undo"><svg class="icon"><use href="#i-undo"/></svg></button>
     <button id="bRedo" data-tip="Redo (Ctrl+Y)" class="sq" aria-label="Redo"><svg class="icon"><use href="#i-redo"/></svg></button>
@@ -83,9 +87,12 @@
     <button class="mode" data-mode="pages" data-tip="Arrange, rotate, delete pages"><svg class="icon"><use href="#i-grid"/></svg>Pages</button>
   </nav>
   <div class="actions">
-    <div class="split">
-      <button id="bSave" data-tip="Save (Ctrl+S)" class="primary"><svg class="icon"><use href="#i-save"/></svg>Save</button>
-      <button id="bSaveMenu" data-tip="Save as, Save a copy" class="primary sq" aria-label="More save options"><svg class="icon"><use href="#i-down"/></svg></button>
+    <div class="search">
+      <svg class="icon"><use href="#i-search"/></svg>
+      <input id="q" placeholder="Search" autocomplete="off">
+      <span id="qn" class="muted"></span>
+      <button class="sq ghost" id="qPrev" data-tip="Previous match (Shift+F3)" aria-label="Previous"><svg class="icon"><use href="#i-up"/></svg></button>
+      <button class="sq ghost" id="qNext" data-tip="Next match (F3)" aria-label="Next"><svg class="icon"><use href="#i-down"/></svg></button>
     </div>
     <button id="bPrint" data-tip="Print (Ctrl+P)" class="sq" aria-label="Print"><svg class="icon"><use href="#i-print"/></svg></button>
     <button id="bSettings" data-tip="Settings" class="sq" aria-label="Settings"><svg class="icon"><use href="#i-settings"/></svg></button>
@@ -112,17 +119,6 @@
   <section id="viewer" class="viewer" hidden>
     <aside class="thumbs" id="thumbs" aria-label="Pages"></aside>
     <div class="center">
-      <div class="vbar" id="vbar">
-        <div class="vbar-l" id="vbarL"></div>
-        <div class="search">
-          <svg class="icon"><use href="#i-search"/></svg>
-          <input id="q" placeholder="Search" autocomplete="off">
-          <span id="qn" class="muted"></span>
-          <button class="sq ghost" id="qPrev" data-tip="Previous match (Shift+F3)" aria-label="Previous"><svg class="icon"><use href="#i-up"/></svg></button>
-          <button class="sq ghost" id="qNext" data-tip="Next match (F3)" aria-label="Next"><svg class="icon"><use href="#i-down"/></svg></button>
-        </div>
-        <div class="vbar-r" id="vbarR"></div>
-      </div>
       <div class="pages" id="pages"></div>
     </div>
     <aside class="panel" id="panel" hidden></aside>

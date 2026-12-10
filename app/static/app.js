@@ -246,6 +246,7 @@ function renderAll() {
   $("#start").hidden = !!d;
   $("#viewer").hidden = !d || S.mode === "pages";
   $("#organizer").hidden = !d || S.mode !== "pages";
+  renderVbar();
   renderChrome();
   if (!d) { renderStart(); return; }
   if (S.mode === "pages") renderOrganizer();
@@ -538,9 +539,8 @@ function trackPage() {
 }
 
 // top bar of the viewer (left: undo/OCR, right: context)
-function renderVbar() {
-  const d = D(); const L = $("#vbarL"), R = $("#vbarR");
-  L.innerHTML = ""; R.innerHTML = "";
+function renderVbar() {          // the search sits in the top bar (Mirko, 10.12.2026): only on with a document open
+  $(".top .search").classList.toggle("off", !D());
 }
 
 // ---------- search ----------
@@ -1733,6 +1733,7 @@ $("#zVal").onclick = () => openMenu($("#zVal"), [
 ], { width: 150 });
 $("#pages").addEventListener("scroll", () => requestAnimationFrame(trackPage), { passive: true });
 $("#pages").addEventListener("wheel", (e) => { if (e.ctrlKey) { e.preventDefault(); setZoom(S.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, { passive: false });
+$("#q").addEventListener("focus", () => { if (D() && S.mode === "pages") setMode("read"); });   // search shows hits on the pages
 $("#q").addEventListener("keydown", (e) => {
   if (e.key === "Enter") { if (S.hits.length && $("#q").value.trim() === S.lastQ) gotoHit(S.hit + (e.shiftKey ? -1 : 1)); else { S.lastQ = $("#q").value.trim(); doSearch(); } }
   if (e.key === "Escape") { $("#q").value = ""; S.lastQ = ""; doSearch(); }
