@@ -1,0 +1,66 @@
+# VAJB testovi 1.1 — svaki push pokrene testove app na Windows-u (RULES.md R20, T: „testira se tamo gde app radi“).
+# Kopirati u <app>/.github/workflows/testovi.yml i podesiti env ispod. Ništa drugo ne treba menjati.
+# Ne smeta radu: ide na GitHub-u u pozadini, preskače commit-e koji menjaju samo .md, stari run se prekida kad stigne nov.
+# Kad padne, GitHub pošalje mejl; QA (R20) uvek prvo pogleda poslednji run: `gh run list -w testovi -L 5`.
+name: testovi
+
+on:
+  push:
+    paths-ignore: ["**.md", "docs/**", "specs/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: testovi-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON: "3.13"        # ista kao u instaliranoj kopiji (setup.yml) (`python --version`); app koja traži noviju piše to u requirements.txt
+  NODE: "22"
+  FFMPEG: "0"           # "1" = instalira ffmpeg (Ghostcut, Subtitis, Premiere Sync, Rendell)
+  TESTOVI: "python tests/test_windows.py && python tests/test_pdfops.py && python tests/test_qa.py && python tests/test_qa_api.py && node tests/test_qa_js.js && python -m pip install -q playwright && python -m playwright install chromium && python tests/ui_menus.py"   # prazno = samo bira (pytest ako postoji tests/test_*.py; npm test ako package.json ima "test");
+                        # inače komande odvojene sa „ && “, npr. "python tests/test_pdfops.py && node tests/test_qa_js.js"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: hashFiles('requirements*.txt', '**/*.py') != ''
+        with:
+          python-version: ${{ env.PYTHON }}
+      - uses: actions/setup-node@v4
+        if: hashFiles('package.json', '*/package.json') != ''
+        with:
+          node-version: ${{ env.NODE }}
+      - name: ffmpeg
+        if: env.FFMPEG == '1'
+        run: choco install ffmpeg -y --no-progress
+      - name: zavisnosti
+        run: |
+          if [ -f requirements.txt ]; then python -m pip install -q -r requirements.txt pytest httpx; fi
+          for d in . server client; do
+            if [ -f "$d/package-lock.json" ]; then (cd "$d" && npm ci --no-audit --no-fund); fi
+          done
+      - name: testovi
+        run: |
+          if [ -n "$TESTOVI" ]; then eval "$TESTOVI"; exit $?; fi
+          ran=0
+          if ls tests/test_*.py >/dev/null 2>&1; then python -m pytest -q; ran=1; fi
+          for d in . server client; do
+            if [ -f "$d/package.json" ] && grep -q '"test"' "$d/package.json"; then (cd "$d" && npm test); ran=1; fi
+          done
+          if [ $ran = 0 ]; then echo "::error::App nema testove (R7) — dodati bar jedan test glavnog toka."; exit 1; fi
+      - name: provera pravila
+        if: always()
+        run: |
+          # vajb-osnova je privatan: bez pristupa se provera pravila preskače (radi je Claude pre predaje, R10)
+          if GIT_TERMINAL_PROMPT=0 git clone -q --depth 1 https://github.com/MirkoRudic/vajb-osnova "$RUNNER_TEMP/vo" 2>/dev/null; then
+            python "$RUNNER_TEMP/vo/moduli/provera.py" . || echo "::warning::provera.py ima GREŠKE (ne obara run)"
+          else
+            echo "::notice::vajb-osnova nije dostupan ovom repou — provera pravila preskočena"
+          fi
