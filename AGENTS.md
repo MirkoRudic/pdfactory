@@ -58,6 +58,7 @@ Port **8802**, folder `D:\VAJB\pdfactory`, repo `MirkoRudic/pdfactory`, Python u
 - Linkovi u PDF-u: `page_text` vraća `links` (URI ili strana); sloj `.lnks` iznad teksta samo u Read; veb/mejl ide kroz `vd.confirm` sa celom adresom pa `/api/open-url` (samo http/https/mailto), unutrašnji skrol na stavku istog izvora.
 - Pretraga je u gornjoj traci (`.top .search`, nema više `#vbar`); fokus u Pages prebacuje u Read.
 - `.row button {padding:0}` (alatke) poništavao je padding dugmeta štampača: `.row button.sel-btn` ima svoj (UI15, 0.6.28); `tests/ui_menus.py` meri `uitest.cramped()` u Print.
+- Tekst koji dodamo (Add text, Fix text) se na Windows-u čitao sa U+00A0 umesto razmaka („999\xa0RSD“ — kopiranje, reči): Arial i slični fontovi crtaju razmak i NBSP istim glifom, a MuPDF u ToUnicode bira 00A0. `compose()` posle izmena prepravi ToUnicode samo fontova koje je sam ugradio (`_space_not_nbsp`). Nađeno testom na Windows-u (10.12.2026).
 - Meni otvoren iz dijaloga (izbor štampača u Print) bio je iza dijaloga: `.menu`/`.ctxm` z-index 900 < `.vd-overlay` 1000 (od 0.1.0; primećeno 3.12.2026 sa više štampača). Sada 1100.
 - Sadržaj dijaloga se pomerao bočno (selekcija/prevlačenje skroluje `overflow:auto` vodoravno): `.dlg .body` ima `overflow-x:hidden`, a `modal()` vraća `scrollLeft` na 0.
 - Deinstalacija iz Settings: instalirana kopija pokreće `unins000.exe /SILENT` ~2 s posle gašenja app (`winsetup.uninstall`); razvojna samo `unregister()` + prečice.

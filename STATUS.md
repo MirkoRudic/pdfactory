@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.29 (10.12.): testovi na Windows-u (GitHub Actions, `tests/run_windows.sh`); nađeno i ispravljeno: dodat tekst se na Windows-u kopirao sa NBSP umesto razmaka.
 - 0.6.13–0.6.28 (8–10.12.): izveštaji o padu u Telegram grupu AppReports (L9, crashreport 1.5: cilj iz GitHub tajni, bez ličnih podataka, ×N, zamrzavanje); padovi iz radionice ispravljeni (Open with u posebnom procesu — winsetup 1.5; Printer settings bez GIL-a — ctypes; izlaz bez .NET pada — hardexit 1.2), test u radionici na 0.6.21 prošao; Settings po UI12 (X gore desno, Crash reports na vrhu Log); linkovi u PDF-u (potvrda adrese); zum Actual size / Fit page dole desno; opisi na dugmićima (UI31); Save levo, pretraga u gornjoj traci; About: radionica „Ožiljak“, izvorni kod; dugme štampača sa razmakom (UI15).
 - 0.6.9–0.6.12 (4.12.): dvoklik na PDF → prozor napred i maksimizovan (appwindow 1.4); kartica fajla i za jedan dokument.
 - 0.5.6 (30.11.): Save aktivno samo sa izmenama; Edit otvara Edit text; izabrana pa nepromenjena linija ne menja dokument.

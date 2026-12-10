@@ -421,10 +421,30 @@ def compose(items: list[dict], objects: dict | None = None, forms: dict | None =
         if vals:
             _apply_forms(out[i], vals)
     every = [o for objs in objects.values() for o in objs if o.get("type") == "image" and o.get("allPages")]
+    first_new = out.xref_length()
     for i, it in enumerate(items):
         objs = [o for o in objects.get(it.get("uid", ""), []) if not (o.get("type") == "image" and o.get("allPages"))]
         _apply_objects(out[i], objs + every)
+    _space_not_nbsp(out, first_new)
     return out
+
+
+def _space_not_nbsp(doc, first_xref: int):
+    """Text we added reads back with spaces, not non-breaking spaces. Fonts like Arial (Windows) draw both with
+    one glyph; MuPDF's ToUnicode then maps that glyph to U+00A0, so copied text and words had "999\xa0RSD"
+    (Windows CI, 10.12.2026). Only fonts embedded by this compose are touched."""
+    for x in range(first_xref, doc.xref_length()):
+        try:
+            k = doc.xref_get_key(x, "ToUnicode")
+            if k[0] != "xref":
+                continue
+            tx = int(k[1].split()[0])
+            data = doc.xref_stream(tx)
+            new = re.sub(rb"(<[0-9A-Fa-f]+>\s*)<00[Aa]0>", rb"\1<0020>", data)
+            if new != data:
+                doc.update_stream(tx, new)
+        except Exception:
+            log.exception("ToUnicode %s", x)
 
 
 def _apply_forms(page, vals: dict):
