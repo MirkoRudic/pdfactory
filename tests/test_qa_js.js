@@ -1,6 +1,6 @@
 // QA 27.11.2026: rotating a page in Pages turns an inserted image with it: node tests/test_qa_js.js
 const fs = require("fs");
-const src = fs.readFileSync(__dirname + "/../app/static/app.js", "utf8");
+const src = fs.readFileSync(__dirname + "/../app/static/app.js", "utf8").replace(/\r\n/g, "\n");   // Windows checkout has CRLF
 const m = src.match(/function rotObj\(o, W, H, by\) \{[\s\S]*?\n\}\n/);
 const rotObj = new Function(m[0] + "; return rotObj;")();
 const o = { type: "image", x: 100, y: 100, w: 200, h: 100, angle: 0 };
