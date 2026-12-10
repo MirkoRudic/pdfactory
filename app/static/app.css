@@ -215,6 +215,10 @@ body.tool-text .ol, body.tool-mark .ol, body.tool-shape .ol { cursor: crosshair;
 /* dialogs (bigger than vd) */
 .dlg { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 64px); text-align: left; display: flex; flex-direction: column; gap: 16px; }
 .dlg h2 { margin: 0; font-size: 16px; text-align: center; }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dlg-head h2 { text-align: left; }
+.dlg-set .dlg-head { padding: 0 0 0 4px; }
+.about .sel { user-select: text; }
 .dlg .body { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
   scrollbar-gutter: stable; margin-right: -20px; padding-right: 10px;   /* UI15: scrollbar in the card margin, >= 12 px from content */
   display: flex; flex-direction: column; gap: 16px; min-height: 0; }

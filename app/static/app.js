@@ -1459,6 +1459,13 @@ function modal(title, build, buttons) {
       const el = document.createElement("button"); el.textContent = b.label; if (b.cls) el.className = b.cls;
       el.onclick = () => close(b.value); $(".vd-buttons", ov).appendChild(el);
     }
+    if (!buttons.length) {                  // no buttons below (Settings): X in the top right corner, as in Košnica
+      $(".vd-buttons", ov).remove();
+      const head = document.createElement("div"); head.className = "dlg-head";
+      const h2 = $("h2", ov); h2.replaceWith(head); head.appendChild(h2);
+      const x = document.createElement("button"); x.className = "sq ghost"; x.setAttribute("aria-label", "Close");
+      x.dataset.tip = "Close (Esc)"; x.innerHTML = icon("x"); x.onclick = () => close(false); head.appendChild(x);
+    }
     ov.addEventListener("mousedown", (e) => { if (e.target === ov) close(false); });
     addEventListener("keydown", key, true);
     const bd = $(".body", ov);
@@ -1573,12 +1580,14 @@ async function settingsDlg() {
       const about = document.createElement("div"); about.className = "about";
       about.innerHTML = `
         <p>PDFactory reads and edits PDF files on this computer. A small local server (127.0.0.1) does the PDF work and this window
-        shows it. Files never leave the computer; the internet is used only to check for and download updates and, to send crash reports (no file names or personal data; can be turned off in Log).
+        shows it. Files never leave the computer; the internet is used only for updates and crash reports (no file names or personal data; can be turned off in Log).
         No account, no subscription, no AI tokens.</p>
-        <p>Made by Mirko Rudić with Claude Opus 5.5 (Anthropic).</p>
+        <p>Made by Mirko Rudić of the Ožiljak Shared Craft Workshop (Zajednička zanatska radionica „Ožiljak“), Belgrade,
+        with Claude Opus 5.5 (Anthropic).</p>
+        <p>Source code: <span class="sel">github.com/MirkoRudic/pdfactory</span></p>
         <div class="lic">${[["PyMuPDF / MuPDF", "PDF engine", "AGPL 3.0"], ["Tesseract OCR", "text recognition", "Apache 2.0"],
           ["FastAPI, Uvicorn", "local server", "MIT, BSD"], ["Pillow", "images", "MIT-CMU"], ["pystray", "tray icon", "LGPL 3.0"],
-          ["pywin32", "printing, Windows", "PSF"], ["pywebview", "window", "BSD"], ["Tabler Icons", "icons", "MIT"], ["Python", "runtime", "PSF"]]
+          ["pywin32", "printing, Windows", "PSF"], ["pywebview", "window", "BSD"], ["pythonnet", "window (.NET)", "MIT"], ["WebView2", "page engine", "Microsoft"], ["Tabler Icons", "icons", "MIT"], ["Python", "runtime", "PSF"]]
           .map(([a, b, c]) => `<span>${a}</span><span class="muted">${b}</span><span class="muted">${c}</span>`).join("")}</div>
         <p class="muted">PDFactory license: GNU AGPL 3.0 (because of PyMuPDF). Free to use and share; if it is ever sold or
         published, its source must stay open, or PyMuPDF needs a commercial license.</p>`;
@@ -1607,7 +1616,7 @@ async function settingsDlg() {
       }, 1500);
     };
     draw();
-  }, [{ label: "Close", value: true, cls: "primary" }]);
+  }, []);
   clearInterval(S.defWatch);
 }
 

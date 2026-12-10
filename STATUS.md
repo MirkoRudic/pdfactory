@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.27 (10.12.): Settings bez dugmeta Close, X gore desno (kao Košnica); About: radionica „Ožiljak“, adresa izvornog koda (AGPL), pythonnet i WebView2 u licencama.
 - 0.6.26 (10.12.): Save levo do Open; pretraga u gornjoj traci desno, traka za pretragu ispod kartica uklonjena (strana počinje odmah ispod kartica).
 - 0.6.25 (10.12.): opisi na svim dugmićima sa ikonicom (tooltip.js 1.0, UI31); zum: Actual size (100%) i Fit page.
 - 0.6.24 (9.12.): linkovi u PDF-u rade (veb/mejl uz potvrdu sa adresom, unutrašnji odmah).
