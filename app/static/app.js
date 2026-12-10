@@ -215,7 +215,7 @@ function renderChrome() {
   for (const x of S.docs) {
     const b = document.createElement("button");
     b.className = "tab" + (x.key === S.cur ? " on" : "");
-    b.innerHTML = (x.dirty ? '<i class="dot"></i>' : "") + `<span>${esc(x.name)}</span><button class="x" aria-label="Close">${icon("x")}</button>`;
+    b.innerHTML = (x.dirty ? '<i class="dot"></i>' : "") + `<span>${esc(x.name)}</span><button class="x" aria-label="Close" data-tip="Close (Ctrl+W)">${icon("x")}</button>`;
     b.onclick = (e) => { if (e.target.closest(".x")) closeDoc(x.key); else if (x.key !== S.cur) switchDoc(x.key); };
     tabs.appendChild(b);
   }
@@ -274,6 +274,11 @@ function fitZoom() {
   const it = d.items[d.curPage || 0] || d.items[0];
   const w = itemDims(it)[0];                        // the page being read (first page on open); not the widest page
   const width = avail / (w * PT);
+  if (S.fit === "page") {                           // the whole page in the window
+    const h = itemDims(it)[1];
+    const availH = $("#pages").clientHeight - 48;
+    return Math.max(0.25, Math.min(4, width, availH / (h * PT)));
+  }
   // "auto" (on open): page width, but never above 100% - an A4 page at 161% on a wide screen is too big
   return Math.max(0.25, Math.min(S.fit === "width" ? 2 : 1, width));
 }
@@ -330,7 +335,7 @@ function relayout() {   // zoom changed: resize pages, keep the reading position
     if (r.bottom > hr.top - 600 && r.top < hr.bottom + 600) fillPage(pg); }), 120);
   renderFooter();
 }
-function setZoom(z, fit = false) {   // fit: false | "auto" | "width"
+function setZoom(z, fit = false) {   // fit: false | "auto" | "width" | "page"
   S.fit = fit; S.zoom = Math.max(0.25, Math.min(4, z));
   if (fit) S.zoom = fitZoom();
   relayout();
@@ -1481,7 +1486,7 @@ async function settingsDlg() {
         if (el) r.appendChild(el);
         parent.appendChild(r); return r;
       };
-      const tgl = (on, fn) => { const b = document.createElement("button"); b.className = "tgl" + (on ? " on" : ""); b.setAttribute("aria-label", "Toggle"); b.onclick = fn; return b; };
+      const tgl = (on, fn) => { const b = document.createElement("button"); b.className = "tgl" + (on ? " on" : ""); b.dataset.notip = ""; b.setAttribute("aria-label", "Toggle"); b.onclick = fn; return b; };
 
       // ---- General
       const g = sec("General");
@@ -1714,7 +1719,8 @@ $("#bUndo").onclick = () => undo(); $("#bRedo").onclick = () => undo(true);
 $("#bSettings").onclick = settingsDlg;
 $("#bQuit").onclick = quit;
 $("#zIn").onclick = () => setZoom(S.zoom * 1.15);
-$("#zFit").onclick = () => setZoom(1, "auto");
+$("#zFit").onclick = () => setZoom(1, "page");
+$("#z100").onclick = () => setZoom(1);
 $("#zOut").onclick = () => setZoom(S.zoom / 1.15);
 // slider: 25%..400% on a log scale, so 100% sits in the middle and every step feels the same
 function zoomToSlider(z) { return Math.round(Math.log(z / 0.25) / Math.log(16) * 1000); }
@@ -1722,6 +1728,7 @@ $("#zSlide").addEventListener("input", (e) => setZoom(0.25 * Math.pow(16, e.targ
 $("#zVal").onclick = () => openMenu($("#zVal"), [
   { label: "Auto", on: S.fit === "auto", fn: () => setZoom(1, "auto") },
   { label: "Fit width", on: S.fit === "width", fn: () => setZoom(1, "width") },
+  { label: "Fit page", on: S.fit === "page", fn: () => setZoom(1, "page") },
   ...[0.5, 0.75, 1, 1.25, 1.5, 2, 3].map((z) => ({ label: formatPercent(z), on: !S.fit && Math.abs(S.zoom - z) < 0.01, fn: () => setZoom(z) })),
 ], { width: 150 });
 $("#pages").addEventListener("scroll", () => requestAnimationFrame(trackPage), { passive: true });

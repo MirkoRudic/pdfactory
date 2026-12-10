@@ -91,7 +91,7 @@ def _hash(p: Path) -> str:
 @app.get("/", response_class=HTMLResponse)
 def index():
     html = (APP / "static" / "index.html").read_text(encoding="utf-8")
-    for f in ("base.css", "app.css", "dialog.js", "settingsnav.js", "app.js"):          # UI11
+    for f in ("base.css", "app.css", "dialog.js", "settingsnav.js", "tooltip.js", "app.js"):          # UI11
         html = html.replace(f'"{f}"', f'"/static/{f}?v={_hash(APP / "static" / f)}"')
     html = html.replace('"/logo.png"', f'"/logo.png?v={_hash(APP_DIR / "assets" / "pdfactory_256.png")}"')   # UI11
     s = settings.load()

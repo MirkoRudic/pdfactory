@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.25 (10.12.): opisi na svim dugmićima sa ikonicom (tooltip.js 1.0, UI31); zum: Actual size (100%) i Fit page.
 - 0.6.24 (9.12.): linkovi u PDF-u rade (veb/mejl uz potvrdu sa adresom, unutrašnji odmah).
 - 0.6.23 (9.12.): test u radionici na 0.6.21 prošao (Ctrl+Shift+P, Printer settings L18050 bez zamrzavanja, Open with bez pada). Zamrzavanje + restart Windows-a se sada prijavljuje (crashreport 1.5).
 - 0.6.22 (9.12.): pad pri izlasku na laptopu (access violation, clr_loader _release iz hardexit dok radi prozor) — hardexit 1.2; crashreport 1.4.

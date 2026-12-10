@@ -72,24 +72,24 @@
 
 <header class="top">
   <div class="lead">
-    <button id="bOpen"><svg class="icon"><use href="#i-open"/></svg>Open</button>
+    <button id="bOpen" data-tip="Open file (Ctrl+O)"><svg class="icon"><use href="#i-open"/></svg>Open</button>
     <span class="hsep"></span>
-    <button id="bUndo" class="sq" aria-label="Undo"><svg class="icon"><use href="#i-undo"/></svg></button>
-    <button id="bRedo" class="sq" aria-label="Redo"><svg class="icon"><use href="#i-redo"/></svg></button>
+    <button id="bUndo" data-tip="Undo (Ctrl+Z)" class="sq" aria-label="Undo"><svg class="icon"><use href="#i-undo"/></svg></button>
+    <button id="bRedo" data-tip="Redo (Ctrl+Y)" class="sq" aria-label="Redo"><svg class="icon"><use href="#i-redo"/></svg></button>
   </div>
   <nav class="modes" aria-label="Mode">
-    <button class="mode" data-mode="read"><svg class="icon"><use href="#i-book"/></svg>Read</button>
-    <button class="mode" data-mode="edit"><svg class="icon"><use href="#i-pencil"/></svg>Edit</button>
-    <button class="mode" data-mode="pages"><svg class="icon"><use href="#i-grid"/></svg>Pages</button>
+    <button class="mode" data-mode="read" data-tip="Read"><svg class="icon"><use href="#i-book"/></svg>Read</button>
+    <button class="mode" data-mode="edit" data-tip="Edit text, images, shapes"><svg class="icon"><use href="#i-pencil"/></svg>Edit</button>
+    <button class="mode" data-mode="pages" data-tip="Arrange, rotate, delete pages"><svg class="icon"><use href="#i-grid"/></svg>Pages</button>
   </nav>
   <div class="actions">
     <div class="split">
-      <button id="bSave" class="primary"><svg class="icon"><use href="#i-save"/></svg>Save</button>
-      <button id="bSaveMenu" class="primary sq" aria-label="More save options"><svg class="icon"><use href="#i-down"/></svg></button>
+      <button id="bSave" data-tip="Save (Ctrl+S)" class="primary"><svg class="icon"><use href="#i-save"/></svg>Save</button>
+      <button id="bSaveMenu" data-tip="Save as, Save a copy" class="primary sq" aria-label="More save options"><svg class="icon"><use href="#i-down"/></svg></button>
     </div>
-    <button id="bPrint" class="sq" aria-label="Print"><svg class="icon"><use href="#i-print"/></svg></button>
-    <button id="bSettings" class="sq" aria-label="Settings"><svg class="icon"><use href="#i-settings"/></svg></button>
-    <button id="bQuit" class="sq" aria-label="Quit"><svg class="icon"><use href="#i-power"/></svg></button>
+    <button id="bPrint" data-tip="Print (Ctrl+P)" class="sq" aria-label="Print"><svg class="icon"><use href="#i-print"/></svg></button>
+    <button id="bSettings" data-tip="Settings" class="sq" aria-label="Settings"><svg class="icon"><use href="#i-settings"/></svg></button>
+    <button id="bQuit" data-tip="Quit PDFactory" class="sq" aria-label="Quit"><svg class="icon"><use href="#i-power"/></svg></button>
   </div>
 </header>
 <div id="tabs" class="tabs" hidden></div>
@@ -101,7 +101,7 @@
     <div class="start-box">
       <div class="drop" id="drop">
         <img class="logo-big" src="/logo.png" alt="">
-        <button class="primary" id="bOpen2"><svg class="icon"><use href="#i-open"/></svg>Open PDF</button>
+        <button class="primary" id="bOpen2" data-tip="Open file (Ctrl+O)"><svg class="icon"><use href="#i-open"/></svg>Open PDF</button>
         <span class="muted">or drop a file here</span>
       </div>
       <div class="recent" id="recent"></div>
@@ -118,8 +118,8 @@
           <svg class="icon"><use href="#i-search"/></svg>
           <input id="q" placeholder="Search" autocomplete="off">
           <span id="qn" class="muted"></span>
-          <button class="sq ghost" id="qPrev" aria-label="Previous"><svg class="icon"><use href="#i-up"/></svg></button>
-          <button class="sq ghost" id="qNext" aria-label="Next"><svg class="icon"><use href="#i-down"/></svg></button>
+          <button class="sq ghost" id="qPrev" data-tip="Previous match (Shift+F3)" aria-label="Previous"><svg class="icon"><use href="#i-up"/></svg></button>
+          <button class="sq ghost" id="qNext" data-tip="Next match (F3)" aria-label="Next"><svg class="icon"><use href="#i-down"/></svg></button>
         </div>
         <div class="vbar-r" id="vbarR"></div>
       </div>
@@ -131,13 +131,13 @@
   <!-- pages mode -->
   <section id="organizer" class="organizer" hidden>
     <div class="obar">
-      <button id="oAdd"><svg class="icon"><use href="#i-file-plus"/></svg>Add PDF</button>
-      <button id="oAll"><svg class="icon"><use href="#i-select"/></svg>Select all</button>
-      <button id="oRotL" class="sq" aria-label="Rotate left"><svg class="icon"><use href="#i-rot-l"/></svg></button>
-      <button id="oRotR" class="sq" aria-label="Rotate right"><svg class="icon"><use href="#i-rot-r"/></svg></button>
-      <button id="oExtract"><svg class="icon"><use href="#i-export"/></svg>Extract selected</button>
-      <button id="oSplit"><svg class="icon"><use href="#i-scissors"/></svg>Split</button>
-      <button id="oDel"><svg class="icon"><use href="#i-trash"/></svg>Delete</button>
+      <button id="oAdd" data-tip="Add pages from another PDF"><svg class="icon"><use href="#i-file-plus"/></svg>Add PDF</button>
+      <button id="oAll" data-tip="Select all pages (Ctrl+A)"><svg class="icon"><use href="#i-select"/></svg>Select all</button>
+      <button id="oRotL" data-tip="Rotate left" class="sq" aria-label="Rotate left"><svg class="icon"><use href="#i-rot-l"/></svg></button>
+      <button id="oRotR" data-tip="Rotate right" class="sq" aria-label="Rotate right"><svg class="icon"><use href="#i-rot-r"/></svg></button>
+      <button id="oExtract" data-tip="Selected pages to a new PDF"><svg class="icon"><use href="#i-export"/></svg>Extract selected</button>
+      <button id="oSplit" data-tip="Split into several PDFs"><svg class="icon"><use href="#i-scissors"/></svg>Split</button>
+      <button id="oDel" data-tip="Delete pages (Del)"><svg class="icon"><use href="#i-trash"/></svg>Delete</button>
     </div>
     <div class="ogrid" id="ogrid"></div>
     <div class="olegend" id="olegend"></div>
@@ -148,17 +148,19 @@
   <span id="fLeft" class="fside"></span>
   <span id="fMid" class="muted"></span>
   <span class="fside fzoom fright">
-    <button class="sq small" id="zFit" aria-label="Fit page"><svg class="icon"><use href="#i-fit"/></svg></button>
-    <button class="zval" id="zVal"><span id="zTxt">100%</span><svg class="icon"><use href="#i-down"/></svg></button>
-    <button class="sq small" id="zOut" aria-label="Zoom out"><svg class="icon"><use href="#i-zoom-out"/></svg></button>
-    <input type="range" id="zSlide" min="0" max="1000" step="1" aria-label="Zoom">
-    <button class="sq small" id="zIn" aria-label="Zoom in"><svg class="icon"><use href="#i-zoom-in"/></svg></button>
+    <button class="sq small" id="z100" aria-label="Actual size" data-tip="Actual size, 100% (Ctrl+0)"><svg class="icon"><use href="#i-zoom-reset"/></svg></button>
+    <button class="sq small" id="zFit" data-tip="Fit page" aria-label="Fit page"><svg class="icon"><use href="#i-fit"/></svg></button>
+    <button class="zval" id="zVal" data-tip="Zoom level"><span id="zTxt">100%</span><svg class="icon"><use href="#i-down"/></svg></button>
+    <button class="sq small" id="zOut" data-tip="Zoom out (Ctrl+−)" aria-label="Zoom out"><svg class="icon"><use href="#i-zoom-out"/></svg></button>
+    <input type="range" id="zSlide" data-tip="Zoom" min="0" max="1000" step="1" aria-label="Zoom">
+    <button class="sq small" id="zIn" data-tip="Zoom in (Ctrl++)" aria-label="Zoom in"><svg class="icon"><use href="#i-zoom-in"/></svg></button>
   </span>
 </footer>
 
 <input type="file" id="fileImg" accept="image/*" hidden>
 <script src="dialog.js"></script>
 <script src="settingsnav.js"></script>
+<script src="tooltip.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
