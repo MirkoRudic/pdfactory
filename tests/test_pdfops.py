@@ -25,7 +25,7 @@ d = P.compose(items, objs, {"u0": {"ime": "Test"}})
 out = P.save_doc(d, str(W / "out.pdf"))
 r = P.open_path(out)
 t0 = r.doc[0].get_text()
-assert "999 RSD" in t0 and "100.000" not in t0 and "Ćao" in t0, t0
+assert "999 RSD" in t0 and "100.000" not in t0 and "Ćao" in t0, ascii(t0)
 assert "rotirana" in r.doc[2].get_text()
 assert [w.field_value for w in r.doc[0].widgets()][0] == "Test"
 assert P.parse_ranges("1-2,3", 5) == [0, 1, 2] and P.parse_ranges("", 2) == [0, 1]
