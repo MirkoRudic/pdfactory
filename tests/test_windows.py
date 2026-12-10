@@ -18,6 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
 sys.path.insert(0, str(ROOT / "tests"))
 FAILS = []
+try:
+    sys.stdout.reconfigure(encoding="utf-8")        # report lines carry emoji; the CI console is cp1252
+except Exception:
+    pass  # older stream without reconfigure: emoji may print as ?
 
 
 def check(name, fn):
