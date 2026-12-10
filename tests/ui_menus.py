@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).parent))
-from uitest import covered, sample_pdf, serve  # noqa: E402
+from uitest import cramped, covered, sample_pdf, serve  # noqa: E402
 
 PRINTERS = {"available": True, "printers": ["EPSON L1800 Series", "HP LaserJet", "Microsoft Print to PDF",
                                           "EPSONE3A23F (L8050 Series) na mreži radionice"],
@@ -46,6 +46,7 @@ def main():
         except Exception as e:
             fails.append("print: cannot click a printer in the list (%s)" % str(e).splitlines()[0])
         fails += ["print: " + c for c in covered(pg, ".vd-overlay .drv-btn")]
+        fails += ["print: UI15 " + c for c in cramped(pg, ".vd-overlay")]
         # UI1: a long printer name wraps, it is never cut with "…" (0.6.6)
         pg.click(".vd-overlay .sel-btn >> nth=0")
         pg.locator(".menu .mi", has_text="L8050").click()

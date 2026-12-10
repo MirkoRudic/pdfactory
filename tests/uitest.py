@@ -1,4 +1,4 @@
-"""VAJB uitest 1.0 - shared checks for UI tests in a real browser (Playwright). RULES.md R10, R20.
+"""VAJB uitest 1.1 - shared checks for UI tests in a real browser (Playwright). RULES.md R10, R20.
 
 Why: a menu opened from a dialog sat UNDER the dialog for weeks (PDFactory, list of printers: menu z-index 900,
 dialog overlay 1000). Tests checked what a menu contains, never that it can be seen and clicked.
@@ -11,6 +11,10 @@ dialog overlay 1000). Tests checked what a menu contains, never that it can be s
 
 covered(page, selector) -> list of descriptions of matching elements that are hidden or covered by something
 else at their centre (document.elementFromPoint). Empty list = every element is visible and on top.
+
+cramped(page, scope="body") -> list of visible buttons and fields whose text is closer than 6 px to their own left or
+right edge (UI15 "ništa se ne dodiruje"). 1.1 (10.12.2026): PDFactory's printer button had padding 0 from a general
+`.row button {padding:0}` for six weeks - QA read the CSS rule, nobody measured the button.
 
 Windows-only parts (printers, default app, registry) are tested with fake answers from the server
 (page.route), so a test on Linux still opens the dialog that a Windows user sees (QUALITY_ASSURANCE.md).
@@ -41,6 +45,40 @@ _JS = """(sel) => [...document.querySelectorAll(sel)].map((el, i) => {
 def covered(page, selector: str) -> list:
     """Elements matching selector that a user could not see or click (hidden, outside, under something)."""
     return page.evaluate(_JS, selector)
+
+
+_CRAMPED = """(scope) => {
+  const out = [];
+  for (const el of document.querySelectorAll(scope + " button, " + scope + " input:not([type=range]):not([type=checkbox]), " + scope + " select")) {
+    if (!el.offsetParent) continue;
+    const r = el.getBoundingClientRect(); if (r.width < 48) continue;          // icon-only squares are not text boxes
+    const rg = document.createRange(); let tl = null, tr = null;
+    if (el.tagName === "INPUT" || el.tagName === "SELECT") {
+      const cs = getComputedStyle(el), bl = parseFloat(cs.borderLeftWidth) || 0;
+      const pl = parseFloat(cs.paddingLeft) + bl, pr = parseFloat(cs.paddingRight) + bl;
+      if (cs.borderLeftStyle !== "none" && bl > 0 && (pl < 6 || pr < 6)) out.push(`${el.tagName.toLowerCase()} "${el.placeholder || el.value}" padding ${pl}/${pr} px`);
+      continue;
+    }
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      if (!n.textContent.trim()) continue;
+      rg.selectNodeContents(n);
+      for (const q of rg.getClientRects()) { tl = tl === null ? q.left : Math.min(tl, q.left); tr = tr === null ? q.right : Math.max(tr, q.right); }
+    }
+    if (tl === null) continue;
+    const cs = getComputedStyle(el);
+    const boxed = cs.borderLeftStyle !== "none" && parseFloat(cs.borderLeftWidth) > 0 || cs.backgroundColor !== "rgba(0, 0, 0, 0)";
+    if (!boxed) continue;                                                       // plain text links have no edge to touch
+    const l = tl - r.left, rr = r.right - tr;
+    if (l < 6 || rr < 6) out.push(`button "${el.textContent.trim().slice(0, 30)}" text ${Math.round(l)} px / ${Math.round(rr)} px from its edges`);
+  }
+  return out;
+}"""
+
+
+def cramped(page, scope: str = "body") -> list:
+    """Buttons and fields whose text (almost) touches their own edge (UI15). Empty list = all have air."""
+    return page.evaluate(_CRAMPED, scope)
 
 
 def free_port() -> int:
