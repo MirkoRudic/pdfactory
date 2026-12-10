@@ -1518,7 +1518,7 @@ async function settingsDlg() {
       // ---- Log: crash reports on top, then the list right here, no extra click (UI12)
       const lg = sec("Log");
       srow(lg, "Send crash reports", tgl(s.crash_reports, async () => { s = await api("/api/settings", { body: { crash_reports: !s.crash_reports } }); draw(); }),
-        "If PDFactory closes unexpectedly, the next start sends the developers the error and the last log lines. No file names, folders or personal data.");
+        "No file names or personal data");
       const ctl = document.createElement("div"); ctl.className = "log-ctl";
       const q = document.createElement("input"); q.placeholder = "Search";
       let only = false, days = 3;

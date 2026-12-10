@@ -254,7 +254,7 @@ def _check_then_mark(prev):
         st["crash_size"] = (_data / "logs" / "crash.log").stat().st_size     # our own line is not news
         _save_state(st)
     except OSError:
-        pass
+        pass  # no crash.log yet: nothing to mark as seen
 
 
 def _check(prev):
@@ -391,7 +391,8 @@ def _report(died, crash, earlier=None) -> dict:
         Windows fatal exception 0x80010108 · winsetup.py:408 _open_with_dialog
         #PDFactory
         ▸ details (expandable): errors of that run, last 20 log lines, crash.log"""
-    e = lambda t: html.escape(redact(str(t)))      # noqa: E731
+    def e(t):
+        return html.escape(redact(str(t)))
     ver = str((died or {}).get("version") or "")
     if not ver and crash:                           # the run that crashed: its "=== App x.y.z pid … start" line
         before = crash[:crash.rfind("Windows fatal exception") if "Windows fatal exception" in crash else len(crash)]

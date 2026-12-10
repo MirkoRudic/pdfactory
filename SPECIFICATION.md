@@ -24,7 +24,7 @@ Windows 10/11 korisnik bez tehničkog znanja: ne zna za Python, git ni portove, 
 - Kartica sa imenom fajla se vidi uvek kad je otvoren bar jedan fajl (ne samo kad ih je dva ili više).
 - Zum je dole desno: Actual size (100%), Fit page (cela strana u prozoru), procenat sa listom (Auto, Fit width, Fit page, 50–300%), umanji, klizač (25–400%), uvećaj. Broj strane je dole levo.
 - Ime i ikonica u Windows-u su „PDFactory“ (nikad „Python“). PDF fajlovi imaju svoju ikonicu: bela strana, crvena ivica, fabrika sa „PDF“.
-- Settings → Windows → „Set as default“ → Windows prozor „How do you want to open this file?“ (PDFactory + „Always use this app“) se otvori **ispred** app (Windows 10 i 11; ako ga Windows ne otvori, otvore se podešavanja); posle izbora Settings sam pokaže „PDFactory is the default“.
+- Settings → General → „Set as default“ → Windows prozor „How do you want to open this file?“ (PDFactory + „Always use this app“) se otvori **ispred** app (Windows 10 i 11; ako ga Windows ne otvori, otvore se podešavanja); posle izbora Settings sam pokaže „PDFactory is the default“.
 - Dok PDFactory radi (i pored sata), na ~3 minuta proverava da li je i dalje podrazumevani. Drugi program uzme .pdf → u otvorenom prozoru traka (ispod); bez otvorenog prozora Windows obaveštenje „Adobe Acrobat took over PDF files. Click to make PDFactory the default again.“ (jednom po promeni); klik otvori Windows izbor sa PDFactory u listi.
 - Neki drugi program (npr. Adobe posle ažuriranja) uzme .pdf → pri otvaranju PDFactory traka „PDFactory is no longer the default PDF app“ + Restore. Posle izbora u Windows prozoru traka sama nestane (i kad se otvore Settings, a PDFactory je podrazumevani).
 - Dok je PDFactory podrazumevani, Adobe Acrobat / Reader dobija svoje podešavanje „ne uzimaj PDF pri pokretanju“ (Adobe-ov ključ u registru, samo za ovog korisnika), da sam ne vrati .pdf sebi.
@@ -78,12 +78,12 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 
 ## 7. Settings
 
-- **Appearance**: tamna / svetla tema.
-- **Windows**: start sa Windows-om (prekidač), podrazumevani program (stanje + dugme)
-- **Log**: veličina, „Show log“ otvara dnevnik u posebnom prozoru (filter, samo problemi), brisanje starijih od 30 dana. Dnevnik nije izlistan u samim podešavanjima.
-- **About**: kako app radi, „Made by Mirko with Claude Opus 5.5 (Anthropic)“, ispod toga „More“ koji otvara motore i licence (AGPL 3.0 + komponente).
-- **Version**: ispod verzije stanje poslednje provere (automatske ili ručne): „Up to date · checked 14:40“, „New version X“ ili „Check failed“. Dugme „Check for updates“; kad ima nova, dugme postaje „Update to X“ — jedan klik ažurira i restartuje; posle ponovnog otvaranja piše „Updated: x.y.z“.
-- **Uninstall** (poslednji deo): potvrda → instalirana kopija se ukloni cela (PDF fajlovi ostaju); razvojna kopija skida prečice, start sa Windows-om i PDF povezivanje, folder ostaje.
+Dve kolone (UI12): levo oblasti, desno opcije; zatvara se X gore desno, Esc ili klikom pored (nema dugmeta Close).
+- **General**: tema (tamna / svetla), start sa Windows-om, „Keep in tray when closed“, podrazumevani PDF program (stanje + „Set as default“).
+- **Log**: na vrhu prekidač „Send crash reports“ (podrazumevano uključen); ispod sam dnevnik — pretraga, „Problems only“, period (Today / 3 / 7 / 30 days), veličina, „Open folder“, brisanje starijih od 30 dana.
+- **Version**: ispod verzije stanje poslednje provere (automatske ili ručne): „Up to date · checked 14:40“, „New version X“ ili „Check failed“. Dugme „Check for updates“; kad ima nova, dugme postaje „Update now“ — jedan klik ažurira i restartuje.
+- **About**: kako app radi, „Made by Mirko Rudić of the Ožiljak Shared Craft Workshop (Zajednička zanatska radionica „Ožiljak“), Belgrade, with Claude Opus 5.5 (Anthropic)“, adresa izvornog koda, odmah ispod motori i licence (AGPL 3.0 + komponente).
+- **Uninstall** (poslednja oblast): potvrda → instalirana kopija se ukloni cela (PDF fajlovi ostaju); razvojna kopija skida prečice, start sa Windows-om i PDF povezivanje, folder ostaje.
 - Nema liste prečica ni OCR podešavanja.
 - Sadržaj podešavanja i drugih prozora se ne pomera bočno (ni mišem, ni prevlačenjem, ni selekcijom); skroluje se samo uspravno.
 
@@ -96,7 +96,7 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 
 ## 9. Izgled
 
-- Zaglavlje: levo Open | Undo Redo; sredina Read / Edit / Pages; desno Save, Print, Settings, Quit. Bez logoa i imena u zaglavlju.
+- Zaglavlje: levo Open, Save (sa listom) | Undo Redo; sredina Read / Edit / Pages; desno pretraga, Print, Settings, Quit. Bez logoa i imena u zaglavlju. Ispod su samo kartice dokumenata.
 - Crvena boja (Acrobat stil), simetrično i poravnato. UI na engleskom, brojevi `1,200.50`.
 - Quit iz app ili ikonice pored sata pita u dijalogu app (P4); sa izmenjenim dokumentom isto pitanje „Save changes to …?“ (Cancel / Don't save / Save). Posle gašenja nijedan fajl se ne vraća pri sledećem startu.
 
@@ -123,5 +123,3 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 ## Opisi dugmića
 - Kad se kursor zadrži na dugmetu sa ikonicom, posle pola sekunde se pojavi kratak opis sa prečicom („Print (Ctrl+P)“), kao u Adobe-u (UI31).
 
-## Gornja traka
-- Levo: Open, Save (sa listom), Undo, Redo. Sredina: Read, Edit, Pages. Desno: pretraga (Ctrl+F, F3), Print, Settings, Quit. Ispod su samo kartice dokumenata, pa strana počinje odmah ispod njih (nema posebne trake za pretragu).
