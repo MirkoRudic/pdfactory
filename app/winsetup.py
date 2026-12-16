@@ -654,7 +654,11 @@ def ask_folder(initial: str | None) -> str | None:
                         ("lParam", wintypes.LPARAM), ("iImage", ctypes.c_int)]
         ctypes.windll.ole32.CoInitialize(None)
         name = ctypes.create_unicode_buffer(260)
-        bi = BROWSEINFOW(hwndOwner=_owner(), pszDisplayName=name, lpszTitle="Choose folder", ulFlags=0x0041)  # NEWDIALOGSTYLE | RETURNONLYFSDIRS
+        # the buffer has to be cast: a c_wchar array is refused for an LPWSTR field (TypeError, Split in 0.6.30)
+        bi = BROWSEINFOW(hwndOwner=_owner(), pszDisplayName=ctypes.cast(name, wintypes.LPWSTR),
+                         lpszTitle="Choose folder", ulFlags=0x0041)  # NEWDIALOGSTYLE | RETURNONLYFSDIRS
+        if os.environ.get("VAJB_TEST_NO_DIALOG"):     # tests: the structure is built, no window is shown
+            return None
         sh = ctypes.windll.shell32
         sh.SHBrowseForFolderW.restype = ctypes.c_void_p
         pidl = sh.SHBrowseForFolderW(ctypes.byref(bi))

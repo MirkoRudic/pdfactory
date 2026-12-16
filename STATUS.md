@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.31 (16.12.): Split (i svaki izbor foldera) je padao: TypeError u `ask_folder` (BROWSEINFOW) — ispravljeno, test na Windows-u pravi strukturu bez prozora.
 - 0.6.30 (16.12.): OCR u posebnom procesu — strane i sličice se iscrtavaju odmah i dok traje prepoznavanje; crteži i fotografije ne dobijaju lažni tekst.
 - 0.6.29 (10.12.): testovi na Windows-u (GitHub Actions, `tests/run_windows.sh`); nađeno i ispravljeno: dodat tekst se na Windows-u kopirao sa NBSP umesto razmaka.
 - 0.6.13–0.6.28 (8–10.12.): izveštaji o padu u Telegram grupu AppReports (L9, crashreport 1.5: cilj iz GitHub tajni, bez ličnih podataka, ×N, zamrzavanje); padovi iz radionice ispravljeni (Open with u posebnom procesu — winsetup 1.5; Printer settings bez GIL-a — ctypes; izlaz bez .NET pada — hardexit 1.2), test u radionici na 0.6.21 prošao; Settings po UI12 (X gore desno, Crash reports na vrhu Log); linkovi u PDF-u (potvrda adrese); zum Actual size / Fit page dole desno; opisi na dugmićima (UI31); Save levo, pretraga u gornjoj traci; About: radionica „Ožiljak“, izvorni kod; dugme štampača sa razmakom (UI15).

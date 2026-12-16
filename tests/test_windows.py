@@ -103,6 +103,16 @@ def register_and_read_default():
     return f"default now: {winsetup.current_default()}"
 
 
+def folder_dialog_builds():
+    """Split asks for a folder: the dialog structure must build (TypeError in 0.6.30, workshop 16.12)."""
+    import winsetup
+    os.environ["VAJB_TEST_NO_DIALOG"] = "1"
+    try:
+        need(winsetup.ask_folder(None) is None, "unexpected folder")
+    finally:
+        os.environ.pop("VAJB_TEST_NO_DIALOG", None)
+
+
 # ---------------------------------------------------------------- crashreport
 def crashreport_cycle():
     import applog
@@ -183,6 +193,7 @@ if __name__ == "__main__":
     check("native call does not hold the GIL", gil_free_while_native)
     check("Open-with helper process imports winsetup", open_with_helper_imports)
     check("register as PDF program", register_and_read_default)
+    check("folder dialog (Split) builds", folder_dialog_builds)
     check("crash report for a dead run", crashreport_cycle)
     check("quit with .NET loaded (hardexit)", hardexit_with_dotnet)
     check("launcher: start with a PDF, health, quit", launcher_end_to_end)
