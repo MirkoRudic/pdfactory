@@ -8,6 +8,7 @@ import io
 import json
 import math
 import os
+import sys
 import re
 import shutil
 import threading
@@ -120,6 +121,7 @@ class Source:
             raise UserError("The PDF is password protected.")
         self.lock = threading.RLock()
         self.ocr = None  # progress dict while OCR runs
+        self.ocr_proc = None  # ocrworker process while it runs (killed when the document closes)
 
     def info(self):
         pages = []
@@ -241,6 +243,8 @@ def close(src_id: str):
         _drop(f"{src_id}.pdf")
         _drop(f"{src_id}.json")
     if s:
+        if s.ocr_proc and s.ocr_proc.poll() is None:
+            s.ocr_proc.kill()                        # no recognition left running for a closed file
         s.doc.close()
 
 
@@ -726,31 +730,75 @@ def tess_langs(tessdata: str | None) -> list[str]:
     return sorted(p.stem for p in Path(tessdata).glob("*.traineddata") if p.stem != "osd")
 
 
+def _looks_like_text(words) -> bool:
+    """Drawings and photos give Tesseract "words" like |, ~, il, Wh: such a page gets no text layer."""
+    real = [w[4] for w in words if len(w[4]) >= 3 and sum(ch.isalpha() for ch in w[4]) >= 0.7 * len(w[4])]
+    return len(real) >= 1 and len(real) >= 0.5 * len(words)
+
+
+def _ocr_pages(s, pages, lang, tessdata):
+    """Yields (page, ocr_w, ocr_h, words) from ocrworker in its own process (see ocrworker.py)."""
+    import json
+    import subprocess
+    import tempfile
+    src = SESSION / f"{s.id}.pdf" if SESSION else None
+    tmp = None
+    if not (src and src.exists()):
+        with s.lock:
+            data = s.doc.tobytes()
+        fd, tmp = tempfile.mkstemp(suffix=".pdf", dir=str(SESSION) if SESSION else None)
+        os.write(fd, data)
+        os.close(fd)
+        src = Path(tmp)
+    exe = Path(sys.executable)
+    if exe.stem.lower() not in ("python", "pythonw") and (exe.parent / "pythonw.exe").exists():
+        exe = exe.parent / "pythonw.exe"              # PDFactory.exe copy: run the plain interpreter
+    code = "import sys; sys.path.insert(0, %r); import ocrworker; ocrworker.main()" % str(Path(__file__).resolve().parent)
+    p = subprocess.Popen([str(exe), "-c", code, str(src), lang, tessdata, ",".join(map(str, pages))],
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
+                         creationflags=0x08000000 if sys.platform == "win32" else 0)
+    s.ocr_proc = p
+    try:
+        for line in p.stdout:
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if r.get("error"):
+                log.warning("ocr page %s: %s", r.get("page"), r["error"])
+                yield r["page"], 1, 1, []
+            else:
+                yield r["page"], r["w"], r["h"], r["words"]
+        p.wait(timeout=30)
+    finally:
+        if p.poll() is None:
+            p.kill()
+        s.ocr_proc = None
+        if tmp:
+            Path(tmp).unlink(missing_ok=True)
+
+
 def ocr_source(src_id: str, lang: str, tessdata: str, fontfile: str | None):
-    """Adds an invisible text layer to pages without text. Runs in a thread; progress in s.ocr."""
+    """Adds an invisible text layer to scanned pages. Recognition runs in its own process (ocrworker), so the app
+    keeps rendering at full speed; only inserting the words takes the page lock. Progress in s.ocr."""
     s = get(src_id)
     if s.ocr and s.ocr.get("state") == "radi":
         return
     s.ocr = {"done": 0, "total": s.doc.page_count, "state": "radi", "added": 0}
     t0 = last = time.time()
     try:
-        for i in range(s.doc.page_count):
-            # the page is locked only while it is read or written; the slow OCR runs unlocked,
-            # so pages keep rendering while a long scan is being recognized
-            with s.lock:
-                p = s.doc[i]
-                # only pages without any text: a page with an OCR layer from an earlier save is not
-                # recognized again (with "< 20 chars" every open + save added one more layer)
-                need = _needs_ocr(p)
-                pix = p.get_pixmap(dpi=300) if need else None  # grayscale pixmaps give no text (measured)
-                prect = p.rect
-            if need:
-                ocr = fitz.open("pdf", pix.pdfocr_tobytes(language=lang, tessdata=tessdata))
-                op = ocr[0]
-                words = op.get_text("words")
-                sx, sy = prect.width / op.rect.width, prect.height / op.rect.height
+        with s.lock:
+            # only pages without any text: a page with an OCR layer from an earlier save is not recognized again
+            todo = [i for i in range(s.doc.page_count) if _needs_ocr(s.doc[i])]
+        s.ocr["done"] = s.doc.page_count - len(todo)
+        for i, ow, oh, words in _ocr_pages(s, todo, lang, tessdata):
+            if s.id not in SOURCES:                        # closed meanwhile
+                break
+            if words and _looks_like_text(words):
                 with s.lock:
                     p = s.doc[i]
+                    prect = p.rect
+                    sx, sy = prect.width / ow, prect.height / oh
                     rm_inv = p.derotation_matrix
                     for w in words:
                         r = fitz.Rect(w[0] * sx, w[1] * sy, w[2] * sx, w[3] * sy)  # display space
@@ -771,9 +819,11 @@ def ocr_source(src_id: str, lang: str, tessdata: str, fontfile: str | None):
                         except Exception:
                             p.insert_text(pt, txt, fontsize=fs, render_mode=3, rotate=p.rotation, **kw)
                 s.ocr["added"] += 1
-            s.ocr["done"] = i + 1
+            elif words:
+                log.info("ocr %s page %d: no real words (drawing or photo), no text layer", s.name, i + 1)
+            s.ocr["done"] += 1
             if time.time() - last > 60:
-                log.info("ocr %s: %d/%d", s.name, i + 1, s.doc.page_count)
+                log.info("ocr %s: %d/%d", s.name, s.ocr["done"], s.doc.page_count)
                 last = time.time()
         s.ocr["state"] = "gotovo"
         if s.ocr["added"]:

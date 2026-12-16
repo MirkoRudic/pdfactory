@@ -30,3 +30,4 @@ Format: datum / verzija — šta je probano → **radi / ne radi / delimično** 
 - 8.12 — atexit pythonnet.unload pozvan iz druge niti dok radi prozor (hardexit 1.0) → **ne radi**: access violation pri izlasku. hardexit 1.1 ga odjavljuje.
 - 8.12 — win32print.DocumentProperties (DM_IN_PROMPT) iz niti servera → **ne radi**: drži GIL dok je prozor drajvera otvoren; ceo proces stane (/health, prozor app, i sam prozor drajvera ne reaguje — L18050 u radionici). Sada ctypes `DocumentPropertiesW` (pušta GIL), DEVMODE kao bajtovi, štampa sa njima kroz `CreateDCW`.
 - 9.12 — hardexit 1.1 (odjavljen samo pythonnet.unload) → **nije dovoljno**: clr_loader.netfx registruje svoj `_release` (pyclr_finalize) i isti access violation (laptop). 1.2 odjavljuje i njega.
+- 16.12 — OCR u niti servera (Tesseract kroz PyMuPDF) → **ne radi** za veće skenove: drži GIL, strane i sličice prazne dok traje (101 s za 15 strana). Sada poseban proces `ocrworker`.
