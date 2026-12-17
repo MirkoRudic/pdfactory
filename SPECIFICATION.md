@@ -61,7 +61,7 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 
 ## 4. Strane (Pages)
 
-- Prevlačenje → novi redosled. Okretanje, brisanje, izdvajanje u novi PDF, deljenje na izabranim stranama (svaka izabrana strana počinje novi deo; fajl istog imena prvo ide u rezervu), dodavanje drugog PDF-a ili slike.
+- Prevlačenje → novi redosled. Okretanje, brisanje, izdvajanje u novi PDF, deljenje na izabranim stranama (svaka izabrana strana počinje novi deo; fajl istog imena prvo ide u rezervu), dodavanje drugog PDF-a ili slike. Posle brisanja strana poruka dole nudi „Undo“ (isto što Ctrl+Z).
 - Ctrl+A → izabere sve strane.
 
 ## 5. Undo / Redo
@@ -80,7 +80,7 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 
 Dve kolone (UI12): levo oblasti, desno opcije; zatvara se X gore desno, Esc ili klikom pored (nema dugmeta Close).
 - **General**: tema (tamna / svetla), start sa Windows-om, „Keep in tray when closed“, podrazumevani PDF program (stanje + „Set as default“).
-- **Log**: na vrhu prekidač „Send crash reports“ (podrazumevano uključen); ispod sam dnevnik — pretraga, „Problems only“, period (Today / 3 / 7 / 30 days), veličina, „Open folder“, brisanje starijih od 30 dana.
+- **Log**: na vrhu prekidač „Send crash reports“ (podrazumevano uključen); ispod sam dnevnik — pretraga, „Problems only“, period (Today / 3 / 7 / 30 days), veličina, „Open folder“, brisanje starijih od 30 dana držanjem dugmeta ~1 s (pusti ranije → ništa se ne briše; bez dijaloga potvrde, UI33).
 - **Version**: ispod verzije stanje poslednje provere (automatske ili ručne): „Up to date · checked 14:40“, „New version X“ ili „Check failed“. Dugme „Check for updates“; kad ima nova, dugme postaje „Update now“ — jedan klik ažurira i restartuje.
 - **About**: kako app radi, „Made by Mirko Rudić of the Ožiljak Shared Craft Workshop (Zajednička zanatska radionica „Ožiljak“), Belgrade, with Claude Opus 5.5 (Anthropic)“, adresa izvornog koda, odmah ispod motori i licence (AGPL 3.0 + komponente).
 - **Uninstall** (poslednja oblast): potvrda → instalirana kopija se ukloni cela (PDF fajlovi ostaju); razvojna kopija skida prečice, start sa Windows-om i PDF povezivanje, folder ostaje.
@@ -98,6 +98,7 @@ Dve kolone (UI12): levo oblasti, desno opcije; zatvara se X gore desno, Esc ili 
 
 - Zaglavlje: levo Open, Save (sa listom) | Undo Redo; sredina Read / Edit / Pages; desno pretraga, Print, Settings, Quit. Bez logoa i imena u zaglavlju. Ispod su samo kartice dokumenata.
 - Crvena boja (Acrobat stil), simetrično i poravnato. UI na engleskom, brojevi `1,200.50`.
+- Pokret (UI33–UI37): istaknuti režim klizi na izabrani, prekidač se izduži pa sleti, poruke u uglu se slažu u gomilu (prelaz mišem ih raširi), „Saved“ sa kvačicom koja se iscrta; dijalozi i poruke svetliji od kartice ispod (`--raised`). Bez pokreta kad Windows traži smanjeno kretanje.
 - Quit iz app ili ikonice pored sata pita u dijalogu app (P4); sa izmenjenim dokumentom isto pitanje „Save changes to …?“ (Cancel / Don't save / Save). Posle gašenja nijedan fajl se ne vraća pri sledećem startu.
 
 ---

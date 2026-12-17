@@ -56,11 +56,30 @@ async function api(path, opt = {}) {
 async function safe(fn) {
   try { return await fn(); } catch (e) { await vd.message(e.message); return null; }
 }
+// UI33: corner messages stack (newest at the bottom, at most 3), hover spreads them; UI35: undo instead of a confirm
+function toastBox() {
+  let b = $(".toasts"); if (!b) { b = document.createElement("div"); b.className = "toasts"; document.body.appendChild(b); }
+  return b;
+}
+function showToast(t, ms) {
+  const b = toastBox(); t.classList.add("toast", "enter"); b.appendChild(t);
+  while (b.children.length > 3) b.firstElementChild.remove();
+  const gone = () => { t.classList.add("out"); setTimeout(() => t.remove(), 220); };
+  let tm = setTimeout(gone, ms);
+  t.onmouseenter = () => clearTimeout(tm); t.onmouseleave = () => { tm = setTimeout(gone, 1500); };
+  return t;
+}
+const OK_ICON = `<svg class="ok" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4caf50" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M5.6 9.2l2.3 2.3 4.6-4.7"/></svg>`;
 function toast(text, ms = 3000) {
+  const t = document.createElement("div"); t.textContent = text;
+  return showToast(t, ms);
+}
+function undoToast(text) {       // the action already happened; Undo (or Ctrl+Z) takes it back
   const t = document.createElement("div");
-  t.className = "toast"; t.textContent = text;
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), ms);
+  t.innerHTML = `${OK_ICON}<span></span><button class="ghost">Undo</button>`;
+  $("span", t).textContent = text;
+  $("button", t).onclick = () => { undo(); t.remove(); };
+  return showToast(t, 6000);
 }
 function icon(id, cls = "icon") { return `<svg class="${cls}"><use href="#i-${id}"/></svg>`; }
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
@@ -624,7 +643,7 @@ function showProgress(text) {
   ov.innerHTML = `<div class="vd-card"><p class="vd-text"></p><div class="prog"><i></i></div></div>`;
   $(".vd-text", ov).textContent = text;
   document.body.appendChild(ov);
-  return { set: (f) => ($("i", ov).style.width = Math.round(f * 100) + "%"), close: () => ov.remove() };
+  return { set: (f) => ($("i", ov).style.transform = `scaleX(${Math.max(0, Math.min(1, f))})`), close: () => ov.remove() };
 }
 
 // ---------- edit: panel ----------
@@ -1329,6 +1348,7 @@ $("#oDel").onclick = async () => {
   commit();
   dropPages(d, sel.map((x) => x.uid)); d.osel.clear();
   renderOrganizer();
+  undoToast(sel.length === 1 ? "Page deleted." : `${formatNumber(sel.length)} pages deleted.`);
 };
 $("#oAdd").onclick = async () => {
   const r = await safe(() => api("/api/pick-open", { body: {} })); if (!r || !r.docs.length) return;
@@ -1370,11 +1390,11 @@ $("#oSplit").onclick = async () => {
 
 // ---------- save / print ----------
 function savedToast(path, text = "Saved.") {
-  const t = document.createElement("div"); t.className = "toast";
-  t.innerHTML = `${icon("check")}<span></span><button class="ghost">${icon("folder")}Show</button>`;
+  const t = document.createElement("div");
+  t.innerHTML = `${OK_ICON}<span></span><button class="ghost">${icon("folder")}Show</button>`;
   $("span", t).textContent = text;
   $("button", t).onclick = () => api("/api/show-in-folder", { body: { path } });
-  document.body.appendChild(t); setTimeout(() => t.remove(), 5000);
+  showToast(t, 5000);
 }
 async function save(ask = false) {
   const d = D(); if (!d) return;
@@ -1493,7 +1513,8 @@ async function settingsDlg() {
         if (el) r.appendChild(el);
         parent.appendChild(r); return r;
       };
-      const tgl = (on, fn) => { const b = document.createElement("button"); b.className = "tgl" + (on ? " on" : ""); b.dataset.notip = ""; b.setAttribute("aria-label", "Toggle"); b.onclick = fn; return b; };
+      const tgl = (on, fn) => { const b = document.createElement("button"); b.className = "tgl" + (on ? " on" : ""); b.dataset.notip = ""; b.setAttribute("aria-label", "Toggle");
+        b.onclick = () => { b.classList.toggle("on"); setTimeout(fn, 240); }; return b; };   // UI33: let the knob land before the redraw
 
       // ---- General
       const g = sec("General");
@@ -1536,9 +1557,9 @@ async function settingsDlg() {
       const lr = srow(lg, `Size: ${formatNumber(s.log_mb, 1)} MB`, null);
       const lb = document.createElement("div"); lb.className = "row-btns";
       if (s.windows) lb.append(btn(icon("folder") + "Open folder", () => api("/api/log/open", { body: {} }).catch(() => {})));
-      lb.append(btn("Delete older than 30 days", async () => {
-        if (!(await vd.confirm("Delete log entries older than 30 days?", { ok: "Delete", danger: true }))) return;
-        await api("/api/log/delete", { body: { days: 30 } }); s = await api("/api/settings"); draw(); }));
+      const ld = btn("Hold to delete older than 30 days", null, "danger-btn");      // UI33: irreversible, so hold ~1 s instead of a confirm
+      vhold(ld, async () => { await api("/api/log/delete", { body: { days: 30 } }); s = await api("/api/settings"); draw(); toast("Log entries older than 30 days deleted."); });
+      lb.append(ld);
       lr.appendChild(lb);
       load();
 
@@ -1852,6 +1873,7 @@ async function pollInbox() {
   const f = await api("/api/fonts").catch(() => ({ fonts: [], default: "Arial" }));
   S.fonts = f.fonts; S.defFont = f.default || "Arial";
   if (!S.fonts.length) setTimeout(async () => { const g = await api("/api/fonts").catch(() => null); if (g) { S.fonts = g.fonts; S.defFont = g.default; } }, 4000);
+  vpill($(".modes"));        // UI33: the highlight slides between Read / Edit / Pages
   await restore();
   autoOcr();
   try {

@@ -1,6 +1,7 @@
 # STANJE — PDFactory (27.11.2026)
 
 ## Gde smo
+- 0.6.32 (17.12., grana `ui33-37`): RULES_UI UI33–UI37 — base.css 1.10, tooltip.js 1.1, novi moduli pill.js (pilula klizi između Read/Edit/Pages) i hold.js (dnevnik se briše držanjem); poruke u uglu u gomili sa kvačicom, posle brisanja strana „Undo“ u poruci; prekidač se izduži pa sleti; traka napretka preko `transform`. Proba u Chrome-u (Linux); na Windows-u nije provereno.
 - 0.6.31 (16.12.): Split (i svaki izbor foldera) je padao: TypeError u `ask_folder` (BROWSEINFOW) — ispravljeno, test na Windows-u pravi strukturu bez prozora.
 - 0.6.30 (16.12.): OCR u posebnom procesu — strane i sličice se iscrtavaju odmah i dok traje prepoznavanje; crteži i fotografije ne dobijaju lažni tekst.
 - 0.6.29 (10.12.): testovi na Windows-u (GitHub Actions, `tests/run_windows.sh`); nađeno i ispravljeno: dodat tekst se na Windows-u kopirao sa NBSP umesto razmaka.
