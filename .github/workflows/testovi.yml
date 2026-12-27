@@ -4,17 +4,26 @@
 # Kad padne, GitHub pošalje mejl; QA (R20) uvek prvo pogleda poslednji run: `gh run list -w testovi -L 5`.
 name: testovi
 
+# PDFactory razlike od šablona: main testira setup.yml (workflow_call) pre izrade installera; nedeljni test;
+# tačne verzije akcija i biblioteka (AGENTS.md, „Zavisnosti“).
 on:
   push:
+    branches-ignore: [main, dist]
     paths-ignore: ["**.md", "docs/**", "specs/**"]
+  workflow_call:
+  schedule:
+    - cron: "0 5 * * 1"    # ponedeljak ujutru: iste biblioteke, a Windows, Edge i WebView2 najnoviji na GitHub-u
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: testovi-${{ github.ref }}
+  group: testovi-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  PYTHON: "3.13"        # ista kao u instaliranoj kopiji (setup.yml) (`python --version`); app koja traži noviju piše to u requirements.txt
+  PYTHON: "3.13.17"        # ista kao u instaliranoj kopiji (setup.yml) (`python --version`); app koja traži noviju piše to u requirements.txt
   NODE: "22"
   FFMPEG: "0"           # "1" = instalira ffmpeg (Ghostcut, Subtitis, Premiere Sync, Rendell)
   TESTOVI: "bash tests/run_windows.sh"   # svi testovi redom, ime svakog u logu
@@ -28,12 +37,12 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262       # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5
         if: hashFiles('requirements*.txt', '**/*.py') != ''
         with:
           python-version: ${{ env.PYTHON }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020     # v4
         if: hashFiles('package.json', '*/package.json') != ''
         with:
           node-version: ${{ env.NODE }}
@@ -42,7 +51,7 @@ jobs:
         run: choco install ffmpeg -y --no-progress
       - name: zavisnosti
         run: |
-          if [ -f requirements.txt ]; then python -m pip install -q -r requirements.txt pytest httpx; fi
+          if [ -f requirements.txt ]; then python -m pip install -q --require-hashes -r requirements.txt -r tests/requirements.txt; fi
           for d in . server client; do
             if [ -f "$d/package-lock.json" ]; then (cd "$d" && npm ci --no-audit --no-fund); fi
           done

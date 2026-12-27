@@ -1,0 +1,10 @@
+# What the app needs, with allowed ranges. NOT installed from: requirements.txt is the exact, hashed list made from this file.
+# Changing a library (only on purpose): AGENTS.md, "Zavisnosti".
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+pymupdf>=1.26,<2        # 2.x pulls onnxruntime, numpy & co. (+70 MB) and nothing here needs them
+pillow>=10
+pystray>=0.19
+pywin32>=306; sys_platform == "win32"
+pywebview>=5,<7; sys_platform == "win32"   # own window (WebView2), appwindow.py; Edge --app if it fails

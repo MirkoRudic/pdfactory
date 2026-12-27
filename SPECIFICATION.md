@@ -91,6 +91,7 @@ Dve kolone (UI12): levo oblasti, desno opcije; zatvara se X gore desno, Esc ili 
 
 - Nova verzija se sama pronađe (na startu i svakog sata) i tiho preuzme u pozadini. Nema trake ni pitanja.
 - Instalira se sama kad nijedan prozor app nije otvoren (npr. posle starta sa Windows-om, app samo pored sata) ili kad korisnik ugasi app. Otvoren prozor se nikad ne zatvara zbog ažuriranja.
+- Povučena verzija: kad se na GitHub-u prethodna verzija označi kao poslednja, instalirana kopija se na isti način sama vrati na nju (od 0.6.33).
 - Settings → Version: „New version X · installs by itself when PDFactory is closed“ i dugme „Update now“ za one koji ne žele da čekaju (prozor ostaje, sam se osveži kad je nova verzija gotova).
 - Nema interneta → ništa se ne prikazuje, nema greške.
 

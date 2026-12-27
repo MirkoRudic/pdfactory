@@ -1,6 +1,8 @@
 """Updates for installed copies (PDFactory-Setup.exe): no git there, new versions come as GitHub Releases.
 
 check()  -> {"ok", "behind", "version", "url"}   latest release vs running version
+The release marked "Latest" on GitHub is the one to have, also when it is older than the running version: that is how
+a bad version is taken back (Mirko marks the previous release as latest and the copies return to it).
 apply()  -> downloads the new Setup.exe into data/tmp and runs it silently; the installer closes this app,
             replaces the files and starts PDFactory again (see packaging/setup.iss, [Run] ... WizardSilent).
 """
@@ -39,7 +41,7 @@ def check() -> dict:
     if not ver or not asset:
         return {"ok": True, "behind": 0, "version": version.VERSION}
     _latest = {"version": ver, "url": asset["browser_download_url"], "size": asset.get("size", 0)}
-    behind = 1 if _num(ver) > _num(version.VERSION) else 0
+    behind = 1 if _num(ver) != _num(version.VERSION) else 0
     return {"ok": True, "behind": behind, "version": ver, "changes": [rel.get("name") or ""]}
 
 
@@ -60,10 +62,16 @@ def download(tmp_dir: Path) -> Path | None:
         r = check()
         if not r.get("ok") or not _latest:
             return None
-    if _num(_latest["version"]) <= _num(version.VERSION):
+    if _num(_latest["version"]) == _num(version.VERSION):
         return None
     Path(tmp_dir).mkdir(parents=True, exist_ok=True)
     dst = Path(tmp_dir) / f"PDFactory-Setup-{_latest['version']}.exe"
+    for p in Path(tmp_dir).glob("PDFactory-Setup-*.exe"):
+        if p != dst:                     # a version that is no longer the latest must not be installed later
+            try:
+                p.unlink()
+            except OSError:
+                log.warning("not removed: %s", p.name)
     if dst.exists() and (not _latest.get("size") or dst.stat().st_size == _latest["size"]):
         return dst
     part = dst.with_suffix(".part")
@@ -90,7 +98,11 @@ def download(tmp_dir: Path) -> Path | None:
 
 
 def ready(tmp_dir: Path) -> str:
-    """Version of a downloaded installer waiting to be installed, or ''."""
+    """Version of a downloaded installer waiting to be installed, or ''. Before the first check() of this run
+    (or without internet) only a newer one counts."""
+    if _latest:
+        v = _latest["version"]
+        return v if _num(v) != _num(version.VERSION) and (Path(tmp_dir) / f"PDFactory-Setup-{v}.exe").exists() else ""
     best = ""
     for p in Path(tmp_dir).glob("PDFactory-Setup-*.exe"):
         m = re.search(r"Setup-([\d.]+)\.exe$", p.name)

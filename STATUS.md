@@ -1,6 +1,7 @@
-# STANJE — PDFactory (27.11.2026)
+# STANJE — PDFactory (28.12.2026)
 
 ## Gde smo
+- 0.6.33 (28.12., PR): zaključane biblioteke i alati, naša kopija, objava kao nacrt koji Mirko odobrava, povratak na prethodnu verziju, nedeljni test na Windows-u. Povratak je proveren na lažnim podacima, na pravoj instaliranoj kopiji nije.
 - 0.6.32 (17.12., grana `ui33-37`): RULES_UI UI33–UI37 — base.css 1.10, tooltip.js 1.1, novi moduli pill.js (pilula klizi između Read/Edit/Pages) i hold.js (dnevnik se briše držanjem); poruke u uglu u gomili sa kvačicom, posle brisanja strana „Undo“ u poruci; prekidač se izduži pa sleti; traka napretka preko `transform`. Proba u Chrome-u (Linux); na Windows-u nije provereno.
 - 0.6.31 (16.12.): Split (i svaki izbor foldera) je padao: TypeError u `ask_folder` (BROWSEINFOW) — ispravljeno, test na Windows-u pravi strukturu bez prozora.
 - 0.6.30 (16.12.): OCR u posebnom procesu — strane i sličice se iscrtavaju odmah i dok traje prepoznavanje; crteži i fotografije ne dobijaju lažni tekst.
@@ -17,13 +18,13 @@
 - Verzija 0.4.9 (26.11.): izbor podrazumevanog PDF programa kroz Windows „Open with“ nad malim PDF-om (Windows 10).
 - 0.4.8: installer čeka da se app ugasi (Restart Manager na Windows 10 nije mogao da je zatvori).
 - 0.4.0–0.4.6 (24.11.): sva imena PDFactory, F9, bez Edge mini menija, pretraga centrira pogodak.
-- Installer `PDFactory-Setup.exe` pravi GitHub Actions na svaki push; gotov fajl na grani `dist`. Deli se drugarima.
+- Installer `PDFactory-Setup.exe` pravi GitHub Actions; posle objave je i na grani `dist`. Deli se drugarima.
 
 ## Otvoreno
 - Nije potvrđeno na pravom Windows-u: štampa, Windows prozori za otvaranje/čuvanje, installer i deinstalacija, tiho ažuriranje, gašenje Edge „Help me write“.
 - 0.3.6 na drugom računaru: „Update“ ugasio app, verzija ostala ista — uzrok nije utvrđen (od 0.3.8 postoji `setup.log`).
 - Kod za staro ime (pre 0.4.0) može da se obriše kad sve kopije pređu 0.4.0.
-- Iz QA: potpisivanje ažuriranja i ručno odobrenje objave (Mirko: kasnije); fiksne verzije akcija u workflow-u.
+- Iz QA: potpisivanje ažuriranja (Mirko: kasnije).
 
 ## Odluke
 - UI i brojevi na engleskom (Mirko, 23.11.). Licenca AGPL 3.0 zbog PyMuPDF.
