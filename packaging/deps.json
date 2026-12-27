@@ -3,7 +3,7 @@
   "files": [
     {"name": "python-embed.zip",
      "url": "https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-amd64.zip",
-     "sha256": ""},
+     "sha256": "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38"},
     {"name": "rcedit.exe",
      "url": "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe",
      "sha256": "3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a"},
