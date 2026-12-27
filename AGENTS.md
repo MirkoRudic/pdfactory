@@ -78,7 +78,7 @@ Port **8802**, folder `D:\VAJB\pdfactory`, repo `MirkoRudic/pdfactory`, Python u
 - Ranije za drugare: zip bez `.git`, `.venv`, `data`, sa srp tessdata; `Install PDFactory.vbs` instalira Python preko winget ako ga nema. Fajl skinut sa interneta: Windows pri dvokliku jednom pita „Open“ (nepotpisan fajl); bez toga samo uz kupljen sertifikat za potpisivanje koda. Ta stara zip kopija bez `.git` nema ažuriranje.
 
 ## Objava
-- Push u `main` → testovi na Windows-u → installer → **nacrt** release-a. Instalirane kopije nacrt ne vide. Objava = Mirkovo odobrenje: „Publish release“ na GitHub-u, ili Claude objavi nacrt kad Mirko kaže „objavi“ (ne pre).
+- Push u `main` → testovi na Windows-u → installer → proba instalirane kopije → **nacrt** release-a. Instalirane kopije nacrt ne vide. Objava = Mirkovo odobrenje: „Publish release“ na GitHub-u, ili Claude objavi nacrt kad Mirko kaže „objavi“ (ne pre).
 - Nova verzija traži nov broj u `app/version.py`; već objavljen broj se ne menja. Dok je nacrt, nov push zameni installer u njemu.
 - Povratak: svi raniji installeri su u Releases i ne brišu se. Na prethodnom release-u Edit → „Set as the latest release“; kopije od 0.6.33 se same vrate za najviše sat vremena (dok je prozor otvoren, čekaju zatvaranje). Kopije starije od 0.6.33 samo ne dobiju lošu verziju.
 

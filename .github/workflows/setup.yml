@@ -89,6 +89,22 @@ jobs:
           & "$inno\ISCC.exe" /Q packaging/setup.iss "/DMyVersion=$env:VERSION"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-FileHash "dist/PDFactory-Setup-$env:VERSION.exe" | Format-List
+      - name: Installed copy starts (silent install, health, quit)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $app = "$env:RUNNER_TEMP\PDFactory"
+          $p = Start-Process "dist\PDFactory-Setup-$env:VERSION.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/RELAUNCH=none","/TASKS=","/DIR=`"$app`"" -Wait -PassThru
+          if ($p.ExitCode) { throw "Setup: exit $($p.ExitCode)" }
+          $env:PDFACTORY_PORT = "8899"; $url = "http://127.0.0.1:8899"
+          $run = Start-Process "$app\python\PDFactory.exe" -ArgumentList "`"$app\PDFactory.pyw`"" -WorkingDirectory $app -PassThru
+          $h = $null
+          foreach ($i in 1..60) { try { $h = Invoke-RestMethod "$url/health" -TimeoutSec 2; break } catch { Start-Sleep 1 } }
+          if ($h.app -ne "pdfactory") { Get-ChildItem "$app\data\logs" | Get-Content -Tail 60; throw "installed copy did not start" }
+          $h | ConvertTo-Json -Compress
+          Start-Sleep 5
+          Invoke-RestMethod "$url/api/shutdown" -Method Post -Body "{}" -ContentType "application/json" -Headers @{ Origin = $url } | Out-Null
+          if (-not $run.WaitForExit(40000)) { throw "installed copy did not quit" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: PDFactory-Setup-${{ env.VERSION }}
