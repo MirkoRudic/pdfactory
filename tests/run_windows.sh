@@ -6,8 +6,8 @@ run python -X faulthandler -u tests/test_windows.py
 run python -X faulthandler -u tests/test_pdfops.py
 run python -X faulthandler -u tests/test_qa.py
 run python -X faulthandler -u tests/test_qa_api.py
+run python -X faulthandler -u tests/test_update.py
 run node tests/test_qa_js.js
-run python -m pip install -q playwright
 run python -m playwright install chromium
 run python -X faulthandler -u tests/ui_menus.py
 echo "== all tests passed"

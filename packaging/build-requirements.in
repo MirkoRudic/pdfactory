@@ -1,0 +1,2 @@
+# Builds source-only packages (proxy_tools) without the internet: setup.yml
+setuptools

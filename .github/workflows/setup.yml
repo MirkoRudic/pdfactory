@@ -1,21 +1,44 @@
-# Builds PDFactory-Setup-<version>.exe (own Python inside, no Python needed on the target PC)
-# and publishes it on the "dist" branch (dist/PDFactory-Setup.exe) and as a workflow artifact.
+# Builds PDFactory-Setup-<version>.exe (own Python inside, no Python needed on the target PC). AGENTS.md, "Objava".
+#   pull request that changes libraries, packaging or workflows: tests + build, nothing is published
+#   push to main:  tests -> build -> DRAFT release. Installed copies do not see a draft.
+#   Mirko publishes the draft ("Publish release") = approval: installed copies update, branch dist gets the file.
+# Everything the build uses has an exact version and a hash (packaging/deps.py), and our own copy.
 name: setup
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    paths: ["requirements*", "packaging/**", "tests/requirements*", ".github/workflows/**"]
   workflow_dispatch:
+  release:
+    types: [published, edited]
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: setup-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
+  tests:
+    if: github.event_name != 'release'
+    uses: ./.github/workflows/testovi.yml
+
   build:
-    runs-on: windows-latest
+    needs: tests
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262          # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065      # v5
         with:
-          python-version: "3.13"
+          python-version: "3.13.17"       # the same as "python" in packaging/deps.json (checked below)
           architecture: x64
+      - name: Dependencies (our copy or the original addresses, checked by hash)
+        run: python packaging/deps.py get build/deps
       - name: App with embedded Python
         shell: pwsh
         env:
@@ -23,27 +46,28 @@ jobs:
           CRASH_TG_CHAT: ${{ secrets.CRASH_TG_CHAT }}
         run: |
           $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
           $ver = (Select-String -Path app/version.py -Pattern 'VERSION = "([^"]+)"').Matches[0].Groups[1].Value
           "VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append
           $pyver = python -c "import platform;print(platform.python_version())"
-          $base = python -c "import sys;print(sys.base_prefix)"
+          $want = (Get-Content packaging/deps.json -Raw | ConvertFrom-Json).python
+          if ($pyver -ne $want) { throw "Python $pyver on the runner, $want in deps.json" }
+          $deps = "build/deps"
           $out = "build/PDFactory"
           New-Item -ItemType Directory -Force "$out/python" | Out-Null
-          Invoke-WebRequest "https://www.python.org/ftp/python/$pyver/python-$pyver-embed-amd64.zip" -OutFile py.zip
-          Expand-Archive py.zip -DestinationPath "$out/python"
+          Expand-Archive "$deps/python-embed.zip" -DestinationPath "$out/python"
           $pth = Get-ChildItem "$out/python" -Filter "python3*._pth" | Select-Object -First 1
           $tag = $pth.BaseName
           Set-Content $pth.FullName "$tag.zip`r`n.`r`nLib`r`nLib\site-packages`r`nimport site"
-          python -m pip install --no-compile --target "$out/python/Lib/site-packages" -r requirements.txt
+          # only from build/deps, never from the internet; pip refuses a file whose hash is not in the list
+          python -m pip install --no-index --find-links "$deps/wheels" --require-hashes -r packaging/build-requirements.txt
+          python -m pip install --no-index --find-links "$deps/wheels" --require-hashes --no-build-isolation --no-compile --target "$out/python/Lib/site-packages" -r requirements.txt
           # PDFactory.exe: pythonw.exe with our icon and name (Windows shows these in Task Manager, Default apps)
-          Invoke-WebRequest "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile rcedit.exe
           Copy-Item "$out/python/pythonw.exe" "$out/python/PDFactory.exe"
-          ./rcedit.exe "$out/python/PDFactory.exe" --set-icon assets/pdfactory.ico --set-version-string FileDescription PDFactory --set-version-string ProductName PDFactory --set-version-string CompanyName "Mirko Rudić" --set-file-version $ver --set-product-version $ver
+          & "$deps/rcedit.exe" "$out/python/PDFactory.exe" --set-icon assets/pdfactory.ico --set-version-string FileDescription PDFactory --set-version-string ProductName PDFactory --set-version-string CompanyName "Mirko Rudić" --set-file-version $ver --set-product-version $ver
           Copy-Item app,assets,tessdata "$out/" -Recurse
           Copy-Item PDFactory.pyw,LICENSE,README.md "$out/"
-          foreach ($l in "srp","srp_latn") {
-            Invoke-WebRequest "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/$l.traineddata" -OutFile "$out/tessdata/$l.traineddata"
-          }
+          Copy-Item "$deps/*.traineddata" "$out/tessdata/"
           Get-ChildItem $out -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
           # crash reports go to the developers' Telegram group; the token is a repo secret, never in the code
           if ($env:CRASH_TG_TOKEN -and $env:CRASH_TG_CHAT) {
@@ -54,36 +78,75 @@ jobs:
         shell: pwsh
         run: |
           $py = "build/PDFactory/python/python.exe"
-          & $py -c "import sys; sys.path.insert(0,'build/PDFactory/app'); import site; site.addsitedir('build/PDFactory/python/Lib/site-packages'); import applog; applog.setup('build/logs','t'); import fitz, fastapi, uvicorn, PIL, pystray, win32print, win32api, winsetup; print('ok', fitz.__doc__)"
+          & $py -c "import sys; sys.path.insert(0,'build/PDFactory/app'); import site; site.addsitedir('build/PDFactory/python/Lib/site-packages'); import applog; applog.setup('build/logs','t'); import fitz, fastapi, uvicorn, PIL, pystray, win32print, win32api, webview, winsetup; print('ok', sys.version, fitz.__doc__)"
       - name: Installer
         shell: pwsh
         run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
-          & $iscc packaging/setup.iss "/DMyVersion=$env:VERSION"
-          Copy-Item "dist/PDFactory-Setup-$env:VERSION.exe" "dist/PDFactory-Setup.exe"
-      - uses: actions/upload-artifact@v4
+          $ErrorActionPreference = "Stop"
+          $inno = "$PWD\build\inno"
+          $p = Start-Process "build\deps\innosetup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER","/NOICONS","/DIR=`"$inno`"" -Wait -PassThru
+          if ($p.ExitCode) { throw "Inno Setup install: exit $($p.ExitCode)" }
+          & "$inno\ISCC.exe" /Q packaging/setup.iss "/DMyVersion=$env:VERSION"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-FileHash "dist/PDFactory-Setup-$env:VERSION.exe" | Format-List
+      - name: Installed copy starts (silent install, health, quit)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $app = "$env:RUNNER_TEMP\PDFactory"
+          $p = Start-Process "dist\PDFactory-Setup-$env:VERSION.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/RELAUNCH=none","/TASKS=","/DIR=`"$app`"" -Wait -PassThru
+          if ($p.ExitCode) { throw "Setup: exit $($p.ExitCode)" }
+          $env:PDFACTORY_PORT = "8899"; $url = "http://127.0.0.1:8899"
+          $run = Start-Process "$app\python\PDFactory.exe" -ArgumentList "`"$app\PDFactory.pyw`"" -WorkingDirectory $app -PassThru
+          $h = $null
+          foreach ($i in 1..60) { try { $h = Invoke-RestMethod "$url/health" -TimeoutSec 2; break } catch { Start-Sleep 1 } }
+          if ($h.app -ne "pdfactory") { Get-ChildItem "$app\data\logs" | Get-Content -Tail 60; throw "installed copy did not start" }
+          $h | ConvertTo-Json -Compress
+          Start-Sleep 5
+          Invoke-RestMethod "$url/api/shutdown" -Method Post -Body "{}" -ContentType "application/json" -Headers @{ Origin = $url } | Out-Null
+          if (-not $run.WaitForExit(40000)) { throw "installed copy did not quit" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: PDFactory-Setup-${{ env.VERSION }}
           path: dist/PDFactory-Setup-${{ env.VERSION }}.exe
-      - name: GitHub Release (installed copies update from here)
+      - name: Save our copy of the dependencies
+        if: github.event.pull_request.head.repo.fork != true
+        run: python packaging/deps.py save build/deps
+      - name: Draft release (waits for Mirko's approval)
+        if: github.ref == 'refs/heads/main'
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "v$env:VERSION" 2>$null
+          $v = "v$env:VERSION"; $exe = "dist/PDFactory-Setup-$env:VERSION.exe"
+          $prev = gh release view --json tagName --jq .tagName
+          $draft = gh release view $v --json isDraft --jq .isDraft 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create "v$env:VERSION" "dist/PDFactory-Setup-$env:VERSION.exe" --title "PDFactory $env:VERSION" --notes "PDFactory $env:VERSION" --latest
-          }
-          exit 0
-      - name: Publish on branch dist
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force publish | Out-Null
-          Copy-Item "dist/PDFactory-Setup-$env:VERSION.exe" publish/
-          Copy-Item dist/PDFactory-Setup.exe publish/
-          Set-Location publish
+            $notes = "PDFactory $env:VERSION`n`nIf something is wrong with it: open release $prev, Edit, tick 'Set as the latest release'. Installed copies then go back to $prev by themselves."
+            gh release create $v $exe --draft --target $env:GITHUB_SHA --title "PDFactory $env:VERSION" --notes $notes
+          } elseif ($draft -eq "true") {                  # not published yet: the draft gets the newest build
+            gh release upload $v $exe --clobber
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            gh release edit $v --draft --target $env:GITHUB_SHA
+          } else { "$v is already published: nothing to do (a new version needs a new number in app/version.py)"; exit 0 }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "::notice::Draft $v is ready. Publish: https://github.com/$env:GITHUB_REPOSITORY/releases"
+
+  # the published version goes to branch dist too (PDFactory-Setup.exe); also after going back to an older one
+  dist:
+    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          set -euo pipefail
+          tag=$(gh release view --json tagName --jq .tagName)      # the latest one, whichever release was edited
+          mkdir publish && cd publish
+          gh release download "$tag" --pattern 'PDFactory-Setup-*.exe'
+          cp PDFactory-Setup-*.exe PDFactory-Setup.exe
           git init -q -b dist
           git add .
-          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "PDFactory-Setup $env:VERSION"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dist
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "PDFactory-Setup ${tag#v}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" dist

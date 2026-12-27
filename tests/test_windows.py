@@ -147,6 +147,24 @@ def hardexit_with_dotnet():
     need(r.returncode == 0, f"exit {r.returncode}: {r.stderr[-400:]}")
 
 
+def webview2_window():
+    """The app window's engine (WebView2 updates itself): a real window loads a page and runs its script."""
+    code = ("import sys, tempfile, webview\n"
+            "r = []\n"
+            "w = webview.create_window('test', html='<p id=a>x</p>')\n"
+            "def go():\n"
+            "    w.events.loaded.wait(60)\n"
+            "    r.append(w.evaluate_js('document.getElementById(\"a\").textContent + navigator.userAgent'))\n"
+            "    w.destroy()\n"
+            "webview.start(go, gui='edgechromium', private_mode=False, storage_path=tempfile.mkdtemp())\n"
+            "print(r)\n"
+            "sys.stdout.flush()\n"
+            "import os; os._exit(0 if r and str(r[0]).startswith('x') else 4)\n")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    need(r.returncode == 0, f"exit {r.returncode}: {(r.stdout + r.stderr)[-500:]}")
+    return r.stdout.strip()[-60:]
+
+
 # ---------------------------------------------------------------- the real launcher
 def launcher_end_to_end():
     from uitest import sample_pdf, free_port
@@ -196,6 +214,7 @@ if __name__ == "__main__":
     check("folder dialog (Split) builds", folder_dialog_builds)
     check("crash report for a dead run", crashreport_cycle)
     check("quit with .NET loaded (hardexit)", hardexit_with_dotnet)
+    check("WebView2 window loads a page", webview2_window)
     check("launcher: start with a PDF, health, quit", launcher_end_to_end)
     print("FAILS:", FAILS or "none")
     sys.exit(1 if FAILS else 0)
