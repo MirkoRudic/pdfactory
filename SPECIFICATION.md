@@ -38,7 +38,7 @@ Windows 10/11 korisnik bez tehničkog znanja: ne zna za Python, git ni portove, 
 - Pretraga (Ctrl+F, F3 sledeće) → pogoci istaknuti; pogodak se postavi na sredinu prozora.
 - Leva kolona: desni klik na stranu → Copy page as image (puna rezolucija, 300 dpi), Rotate right, Move up/down, Delete page; prevlačenje menja redosled. Nigde nema menija pregledača, osim nad poljem za kucanje i označenim tekstom.
 - Skenirane strane bez teksta → OCR sam krene u pozadini (srpska latinica, ćirilica, engleski). U podnožju piše „Recognizing text x%“. Nema podešavanja ni dugmeta. Dokument zbog OCR-a **ne** postaje izmenjen.
-- Veliki fajlovi: PDF od 512 MB i više se čita sa diska, iz kopije u `data`, pa treba toliko slobodnog mesta; ako ga nema, poruka to kaže. Probano do 2,5 GB na Linux-u, na Windows-u nije.
+- Veliki fajlovi: PDF od 512 MB i više se čita sa diska, iz kopije u `data`, pa treba toliko slobodnog mesta; ako ga nema, poruka to kaže. Probano do 2,5 GB (Windows 11: čuvanje 2 minuta, app do 25 s ne odgovara).
 - Dug dokument → strane daleko od one koja se čita ne troše memoriju; pri povratku se odmah iscrtaju, sa svim izmenama.
 - Slučajno zatvoren prozor → pri ponovnom otvaranju sve izmene su tu.
 - Server restartovan (ažuriranje dok je prozor zatvoren) → otvoreni dokumenti, spojeni fajlovi, prevučeni fajlovi i ubačene slike su i dalje tu, sa nesačuvanim izmenama. Server čuva njihove kopije u `data/session` dok se dokument ne zatvori (najviše 7 dana).
