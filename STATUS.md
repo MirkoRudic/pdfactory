@@ -1,6 +1,7 @@
-# STANJE — PDFactory (28.12.2026)
+# STANJE — PDFactory (29.12.2026)
 
 ## Gde smo
+- 0.6.34 (29.12., PR): popravke posle testa izdržljivosti — fajl preko 2 GB, brzo čuvanje dugih dokumenata, memorija prozora i ubačenih slika, upozorenje za potpisan PDF, rezerva po dokumentu, pun disk, `.pfsave` ostaci, oštećeni PDF. Fajl od 2,5 GB proban na Linux-u, na Windows-u nije.
 - 0.6.33 (28.12., PR): zaključane biblioteke i alati, naša kopija, objava kao nacrt koji Mirko odobrava, povratak na prethodnu verziju, nedeljni test na Windows-u. Povratak je proveren na lažnim podacima, na pravoj instaliranoj kopiji nije.
 - 0.6.32 (17.12., grana `ui33-37`): RULES_UI UI33–UI37 — base.css 1.10, tooltip.js 1.1, novi moduli pill.js (pilula klizi između Read/Edit/Pages) i hold.js (dnevnik se briše držanjem); poruke u uglu u gomili sa kvačicom, posle brisanja strana „Undo“ u poruci; prekidač se izduži pa sleti; traka napretka preko `transform`. Proba u Chrome-u (Linux); na Windows-u nije provereno.
 - 0.6.31 (16.12.): Split (i svaki izbor foldera) je padao: TypeError u `ask_folder` (BROWSEINFOW) — ispravljeno, test na Windows-u pravi strukturu bez prozora.

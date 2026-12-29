@@ -4,13 +4,16 @@ Coordinates exchanged with the UI are DISPLAY points: the page as it is shown, w
 applied, 1 unit = 1 pt, origin top-left. They are converted to PDF space with page.derotation_matrix.
 """
 import atexit
+import errno
 import io
 import json
 import math
+import mmap
 import os
 import sys
 import re
 import shutil
+import stat
 import threading
 import time
 import uuid
@@ -20,6 +23,7 @@ import pymupdf as fitz
 
 import applog
 import fonts
+import tempdir
 
 log = applog.get("pdf")
 
@@ -30,6 +34,11 @@ _lock = threading.RLock()
 # window is closed) still knows them by the same id and unsaved work isn't lost (QA 27.11.2026).
 SESSION: Path | None = None
 SESSION_DAYS = 7
+USED_IMAGES: set[str] = set()     # inserted images read or added in this run (kept on disk, not in memory)
+START = time.time()
+# From this size on a PDF is opened from its copy on disk, not from memory: PyMuPDF crashes the whole process
+# (access violation) on a stream over 2 GB, and smaller ones cost several times their size in memory (28.12.2026).
+BIG = 512 * 2 ** 20
 
 
 CLOSED: set[str] = set()     # closed in this run: never reloaded from a copy (a request still in flight)
@@ -66,7 +75,7 @@ def touch_session():
     """Before the server stops: what is open now counts as used now (a server running for weeks keeps its work)."""
     if SESSION is None:
         return
-    for sid in list(SOURCES) + [f"img_{i}" for i in list(IMAGES)]:
+    for sid in list(SOURCES) + [f"img_{i}" for i in list(USED_IMAGES)]:
         for name in (f"{sid}.pdf", f"{sid}.json") if not sid.startswith("img_") else (sid,):
             try:
                 os.utime(SESSION / name)
@@ -74,20 +83,42 @@ def touch_session():
                 pass  # copy not written (disk error was logged then): nothing to keep
 
 
-def _keep(name: str, data: bytes):
+def drop_session():
+    """PDFactory was quit with X, so the window starts empty: copies from before this run have no use any more
+    (inserted images piled up here for 7 days)."""
     if SESSION is None:
         return
+    for f in SESSION.iterdir():
+        try:
+            if f.stat().st_mtime < START and _sid(f.name) not in SOURCES:
+                f.unlink()
+        except OSError:
+            log.warning("session file not removed: %s", f.name)
+
+
+def _keep(name: str, data: bytes) -> bool:
+    if SESSION is None:
+        return False
+    tmp = SESSION / (name + ".part")
     try:
-        tmp = SESSION / (name + ".part")
         tmp.write_bytes(data)
         os.replace(tmp, SESSION / name)
+        return True
     except OSError:
         log.exception("session copy not written: %s", name)
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass  # removed with the old session files
+        return False
 
 
 def _drop(name: str):
     if SESSION is not None:
-        (SESSION / name).unlink(missing_ok=True)
+        try:
+            (SESSION / name).unlink(missing_ok=True)
+        except OSError:
+            log.warning("session copy not removed: %s", name)      # still being read: goes with the old ones
 
 
 def image_data(iid: str) -> bytes | None:
@@ -95,15 +126,16 @@ def image_data(iid: str) -> bytes | None:
     if data is None and SESSION is not None and re.fullmatch(r"[0-9a-f]{10}", iid or ""):
         f = SESSION / f"img_{iid}"
         if f.exists():
-            data = IMAGES[iid] = f.read_bytes()
-            os.utime(f)
+            data = f.read_bytes()
+            USED_IMAGES.add(iid)
     return data
 
 
 def add_image(data: bytes) -> str:
     iid = uuid.uuid4().hex[:10]
-    IMAGES[iid] = data
-    _keep(f"img_{iid}", data)
+    USED_IMAGES.add(iid)
+    if not _keep(f"img_{iid}", data):
+        IMAGES[iid] = data                       # no copy on disk: memory is the only place left
     return iid
 
 
@@ -112,12 +144,17 @@ class UserError(Exception):
 
 
 class Source:
-    def __init__(self, data: bytes, path: str | None, name: str, sid: str | None = None):
+    def __init__(self, data: bytes | None, path: str | None, name: str, sid: str | None = None,
+                 file: Path | None = None):
+        """data: the PDF in memory; file: a big PDF, read from this copy of ours in data/session (see BIG)."""
         self.id = sid or uuid.uuid4().hex[:10]
         self.path = path
         self.name = name
-        self.doc = fitz.open("pdf", data)
+        self.file = file
+        self.signed = _signed(file) if file else _signed_in(data)
+        self.doc = fitz.open(str(file), filetype="pdf") if file else fitz.open("pdf", data)
         if self.doc.needs_pass:
+            self.doc.close()
             raise UserError("The PDF is password protected.")
         self.lock = threading.RLock()
         self.ocr = None  # progress dict while OCR runs
@@ -129,10 +166,25 @@ class Source:
             r = p.rect
             pages.append({"w": round(r.width, 2), "h": round(r.height, 2), "rot": p.rotation,
                           "forms": bool(p.first_widget)})
-        return {"id": self.id, "name": self.name, "path": self.path, "pages": pages,
+        return {"id": self.id, "name": self.name, "path": self.path, "pages": pages, "signed": self.signed,
                 "hasText": any(len(p.get_text("text").strip()) > 20 for p in self.doc),
                 # a page with a picture and (almost) no text is a scan: recognized in the background
                 "needsOcr": any(_needs_ocr(p) for p in self.doc)}
+
+
+def _signed_in(buf) -> bool:
+    """Does it carry a digital signature that still belongs to these bytes? /ByteRange [0 a b c] leaves out exactly
+    the <signature>; after a rewrite (our Save) the hole is somewhere else and there is nothing left to lose."""
+    for m in re.finditer(rb"/ByteRange\s*\[\s*0\s+(\d+)\s+(\d+)\s+(\d+)\s*\]", buf):
+        a, b, c = (int(x) for x in m.groups())
+        if 0 < a < b and b + c <= len(buf) and buf[a:a + 1] == b"<" and buf[b - 1:b] == b">":
+            return True
+    return False
+
+
+def _signed(file: Path) -> bool:
+    with open(file, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+        return _signed_in(m)
 
 
 def _needs_ocr(p) -> bool:
@@ -153,38 +205,90 @@ def _needs_ocr(p) -> bool:
 
 # ---------- opening ----------
 
+IMAGE_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff", ".webp")
+DAMAGED = "The PDF can't be opened (damaged file)."
+
+
 def open_path(path: str) -> Source:
     p = Path(path)
     if not p.exists():
         raise UserError("The file doesn't exist.")
+    _clean_leftover(p)
+    if p.suffix.lower() not in IMAGE_EXT and p.stat().st_size >= BIG:
+        return _add_big(lambda f: shutil.copyfile(p, f), p.stat().st_size, str(p), p.name)
     data = p.read_bytes()
     return _add(data, str(p), p.name)
 
 
 def open_bytes(data: bytes, name: str) -> Source:
+    if Path(name).suffix.lower() not in IMAGE_EXT and len(data) >= BIG:
+        return _add_big(lambda f: f.write_bytes(data), len(data), None, name)
     return _add(data, None, name)
 
 
+def _work_dir() -> Path:
+    return SESSION or tempdir.root()
+
+
+DISK_FULL = "The disk is full. Free some space and try again."
+
+
+def _disk_full(e: Exception) -> bool:
+    return getattr(e, "errno", 0) == errno.ENOSPC or "No space left" in str(e)     # Python's own / MuPDF's error
+
+
+def _need_space(folder: Path, size: int):
+    if shutil.disk_usage(folder).free < size * 1.05:
+        raise UserError("There is not enough free disk space for a file this big.")
+
+
+def _add_big(write, size: int, path, name) -> Source:
+    sid = uuid.uuid4().hex[:10]
+    f = _work_dir() / f"{sid}.pdf"
+    _need_space(f.parent, size)
+    try:
+        write(f)
+        with open(f, "rb") as h:
+            if b"%PDF" not in h.read(1024):
+                raise UserError("This is not a PDF file.")
+        return _register(lambda: Source(None, path, name, sid=sid, file=f))
+    except BaseException as e:
+        f.unlink(missing_ok=True)
+        if isinstance(e, OSError):
+            log.exception("copy of a big file failed: %s", name)
+            raise UserError("The file can't be read. Details are in the log.")
+        raise
+
+
 def _add(data: bytes, path, name) -> Source:
-    ext = Path(name).suffix.lower()
-    if ext in (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff", ".webp"):
+    if Path(name).suffix.lower() in IMAGE_EXT:
         data = image_to_pdf(data)
         name = Path(name).stem + ".pdf"
         path = None
     elif not data[:1024].lstrip().startswith(b"%PDF") and b"%PDF" not in data[:1024]:
         raise UserError("This is not a PDF file.")
+    s = _register(lambda: Source(data, path, name))
+    _keep(f"{s.id}.pdf", data)
+    return s
+
+
+def _register(make) -> Source:
+    s = None
     try:
-        s = Source(data, path, name)
+        s = make()
+        for _ in s.doc:
+            pass                                 # every page can be reached (a damaged page tree fails here)
     except UserError:
         raise
     except Exception:
-        log.exception("open failed: %s", name)
-        raise UserError("The PDF can't be opened (damaged file).")
+        log.exception("open failed")
+        if s:
+            s.doc.close()
+        raise UserError(DAMAGED)
     with _lock:
         SOURCES[s.id] = s
-    _keep(f"{s.id}.pdf", data)
-    _keep(f"{s.id}.json", json.dumps({"path": path, "name": name}).encode())
-    log.info("open %s (%d pages) id=%s", path or name, s.doc.page_count, s.id)
+    _keep(f"{s.id}.json", json.dumps({"path": s.path, "name": s.name}).encode())
+    log.info("open %s (%d pages) id=%s", s.path or s.name, s.doc.page_count, s.id)
     return s
 
 
@@ -225,7 +329,9 @@ def _reload(src_id: str):
             return None
         try:
             meta = json.loads((SESSION / f"{src_id}.json").read_text(encoding="utf-8"))
-            s = Source(f.read_bytes(), meta.get("path"), meta.get("name") or "document.pdf", sid=src_id)
+            big = f.stat().st_size >= BIG
+            s = Source(None if big else f.read_bytes(), meta.get("path"), meta.get("name") or "document.pdf",
+                       sid=src_id, file=f if big else None)
         except Exception:
             log.exception("session copy not reopened: %s", src_id)
             return None
@@ -240,12 +346,15 @@ def close(src_id: str):
     with _lock:
         s = SOURCES.pop(src_id, None)
         CLOSED.add(src_id)
-        _drop(f"{src_id}.pdf")
-        _drop(f"{src_id}.json")
     if s:
-        if s.ocr_proc and s.ocr_proc.poll() is None:
-            s.ocr_proc.kill()                        # no recognition left running for a closed file
-        s.doc.close()
+        p = s.ocr_proc
+        if p and p.poll() is None:
+            p.kill()                                 # no recognition left running for a closed file
+            p.wait(10)                               # Windows deletes the copy only when nobody reads it
+        with s.lock:
+            s.doc.close()
+    _drop(f"{src_id}.pdf")
+    _drop(f"{src_id}.json")
 
 
 # ---------- rendering & text ----------
@@ -390,19 +499,76 @@ def compose(items: list[dict], objects: dict | None = None, forms: dict | None =
     if not items:
         raise UserError("There are no pages.")
     objects, forms = objects or {}, forms or {}
+    out = _pages(items)
+    try:
+        _changes(out, items, objects, forms)
+    except BaseException:
+        discard(out)
+        raise
+    return out
+
+
+def _clone(s: Source) -> fitz.Document:
+    """A copy to change. Of a big file on disk (its temporary file goes away with discard()), otherwise in memory."""
+    if not s.file:
+        return fitz.open("pdf", s.doc.tobytes())
+    _need_space(tempdir.root(), s.file.stat().st_size)
+    tmp = tempdir.file(".pdf", "compose")
+    try:
+        s.doc.save(str(tmp))
+        out = fitz.open(str(tmp), filetype="pdf")
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    out.work_file = tmp
+    return out
+
+
+def discard(doc: fitz.Document):
+    """Closes a document from compose() and removes its temporary file."""
+    tmp = getattr(doc, "work_file", None)
+    if not doc.is_closed:
+        doc.close()
+    if tmp:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            log.warning("temporary copy not removed: %s", tmp)     # data/tmp is emptied at the next start
+
+
+def _pages(items: list[dict]) -> fitz.Document:
+    """The pages of the workspace, without changes."""
+    out = None
+    try:
+        out = _join(items)
+        if out.page_count != len(items):
+            raise ValueError(f"{out.page_count} pages instead of {len(items)}")
+        return out
+    except UserError:
+        raise
+    except Exception as e:
+        log.exception("compose failed")
+        if out is not None:
+            discard(out)
+        if _disk_full(e):
+            raise UserError(DISK_FULL)
+        raise UserError("This PDF is too damaged for that. The file on the disk was not changed.")
+
+
+def _join(items: list[dict]) -> fitz.Document:
     first = items[0]["src"]
     identity = (all(it["src"] == first and it["page"] == i and not it.get("rot") for i, it in enumerate(items))
                 and len(items) == get(first).doc.page_count)
     if identity:
         s = get(first)
         with s.lock:
-            out = fitz.open("pdf", s.doc.tobytes())
+            out = _clone(s)
     elif len({it["src"] for it in items}) == 1 and len({it["page"] for it in items}) == len(items):
         # pages of one file (deleted, reordered, rotated): select() keeps the outline, metadata and
         # internal links; page-by-page insert_pdf drops all three (QA 27.11.2026)
         s = get(first)
         with s.lock:
-            out = fitz.open("pdf", s.doc.tobytes())
+            out = _clone(s)
         out.select([it["page"] for it in items])
         for p, it in zip(out, items):
             if it.get("rot"):
@@ -419,6 +585,10 @@ def compose(items: list[dict], objects: dict | None = None, forms: dict | None =
             p = out[-1]
             if it.get("rot"):
                 p.set_rotation((p.rotation + it["rot"]) % 360)
+    return out
+
+
+def _changes(out: fitz.Document, items: list[dict], objects: dict, forms: dict):
     # forms first (widgets live in PDF space and are not affected by redactions below)
     for i, it in enumerate(items):
         vals = forms.get(it.get("uid", ""))
@@ -430,7 +600,6 @@ def compose(items: list[dict], objects: dict | None = None, forms: dict | None =
         objs = [o for o in objects.get(it.get("uid", ""), []) if not (o.get("type") == "image" and o.get("allPages"))]
         _apply_objects(out[i], objs + every)
     _space_not_nbsp(out, first_new)
-    return out
 
 
 def _space_not_nbsp(doc, first_xref: int):
@@ -637,30 +806,132 @@ def _mark(page, o):
 
 # ---------- saving ----------
 
+SAVING: set[str] = set()          # .pfsave files being written right now
+BACKUP_MAX = 5 * 2 ** 30          # all backups together; the newest one of each document stays in any case
+
+
+def _leftover(t: Path) -> Path:
+    return t.with_name(t.name + ".pfsave")
+
+
+def _clean_leftover(t: Path):
+    """An unfinished save stays next to the document when the app or the computer is switched off in the middle."""
+    tmp = _leftover(t)
+    try:
+        if str(tmp) not in SAVING and tmp.exists() and tmp.stat().st_mtime < START:
+            tmp.unlink()
+            log.info("unfinished save removed: %s", tmp)
+    except OSError:
+        log.warning("unfinished save not removed: %s", tmp)
+
+
+def _back_up(t: Path, folder: Path) -> Path:
+    """Copies the old version. Contents and time only: a read-only mark would stop the next backup and cleanup."""
+    folder.mkdir(parents=True, exist_ok=True)
+    when = time.strftime("%Y-%m-%d_%H%M%S")
+    b, n = folder / f"{when}_{t.name}", 1
+    while b.exists():
+        n += 1
+        b = folder / f"{when}-{n}_{t.name}"
+    try:
+        shutil.copyfile(t, b)
+        st = t.stat()
+        os.utime(b, (st.st_atime, st.st_mtime))
+    except BaseException:
+        b.unlink(missing_ok=True)
+        raise
+    return b
+
+
+def _prune_backups(folder: Path, keep: int):
+    """The last `keep` versions of each document, and no more than BACKUP_MAX together (the oldest go first)."""
+    by_name: dict[str, list[Path]] = {}
+    for f in sorted(folder.glob("*.pdf"), key=_backup_key):
+        m = _BACKUP.fullmatch(f.name)
+        if m:
+            by_name.setdefault(m[3].lower(), []).append(f)
+    drop = [f for files in by_name.values() for f in files[:-keep]]
+    rest = sorted((f for files in by_name.values() for f in files[-keep:-1]), key=_backup_key)
+    size = sum(f.stat().st_size for files in by_name.values() for f in files[-keep:])
+    while rest and size > BACKUP_MAX:
+        size -= rest[0].stat().st_size
+        drop.append(rest.pop(0))
+    for f in drop:
+        try:
+            f.chmod(stat.S_IWRITE | stat.S_IREAD)     # backups made before 0.6.34 can be read-only
+            f.unlink()
+        except OSError:
+            log.warning("old backup not removed: %s", f.name)      # in use: goes at the next save
+
+
+_BACKUP = re.compile(r"(\d{4}-\d\d-\d\d_\d{6})(?:-(\d+))?_(.+)", re.S)
+
+
+def _backup_key(f: Path):
+    m = _BACKUP.fullmatch(f.name)
+    return (m[1], int(m[2] or 1)) if m else ("", 0)
+
+
+def _write_checked(doc: fitz.Document, tmp: Path):
+    """Writes the file and reads it back: a damaged PDF can turn into one that nobody opens (28.12.2026)."""
+    # garbage=3 also joins identical objects, but compares each with each: 28 s for 10,000 pages instead of 0.1 s
+    for garbage in (3 if doc.xref_length() <= 5000 else 2, 0):
+        try:
+            doc.save(str(tmp), garbage=garbage, deflate=True)
+        except fitz.mupdf.FzErrorSystem:
+            raise                                    # the disk, not the document
+        except Exception:
+            log.exception("save with garbage=%d", garbage)
+            continue
+        with open(tmp, "r+b") as f:
+            os.fsync(f.fileno())                     # on the disk before it takes the place of the old file
+        chk = None
+        try:
+            chk = fitz.open(str(tmp), filetype="pdf")
+            if chk.page_count == doc.page_count and sum(1 for _ in chk) == doc.page_count:
+                return
+            log.warning("saved with garbage=%d: %d pages instead of %d", garbage, chk.page_count, doc.page_count)
+        except Exception:
+            log.exception("saved with garbage=%d can't be read", garbage)
+        finally:
+            if chk is not None:
+                chk.close()
+    raise UserError("This PDF is too damaged to be saved. The file on the disk was not changed.")
+
+
 def save_doc(doc: fitz.Document, target: str, backup_dir: Path | None = None, keep=20):
     t = Path(target)
     if t.suffix.lower() != ".pdf":
         t = t.with_suffix(".pdf")
-    if backup_dir and t.exists():
-        backup_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(t, backup_dir / f"{time.strftime('%Y-%m-%d_%H%M%S')}_{t.name}")
-        olds = sorted(backup_dir.glob("*.pdf"))
-        for old in olds[:-keep]:
-            try:
-                old.unlink()
-            except OSError:
-                pass  # old backup in use: removed at the next save
-    tmp = t.with_name(t.name + ".pfsave")
+    tmp = _leftover(t)
+    backup = None
+    SAVING.add(str(tmp))
     try:
-        doc.save(str(tmp), garbage=3, deflate=True)
+        _write_checked(doc, tmp)
+        if backup_dir and t.exists():
+            backup = _back_up(t, backup_dir)
         os.replace(tmp, t)
-    except PermissionError:
-        tmp.unlink(missing_ok=True)
-        raise UserError("The file is open in another program or locked. Close it and try again.")
-    except OSError:
-        tmp.unlink(missing_ok=True)
+    except BaseException as e:
+        for f in (tmp, backup):
+            try:
+                if f:
+                    f.unlink(missing_ok=True)
+            except OSError:
+                log.warning("not removed after a failed save: %s", f)
+        if isinstance(e, UserError) or not isinstance(e, Exception):
+            raise
         log.exception("save failed %s", t)
+        if isinstance(e, PermissionError):
+            raise UserError("The file is open in another program or locked. Close it and try again.")
+        if _disk_full(e):
+            raise UserError(DISK_FULL)
+        if "Permission denied" in str(e):
+            raise UserError("PDFactory can't write to this folder. Use Save as… and choose another one.")
         raise UserError("Saving failed. Details are in the log.")
+    finally:
+        SAVING.discard(str(tmp))
+    if backup:
+        _prune_backups(backup_dir, keep)
     log.info("saved %s (%d pages, %d KB)", t, doc.page_count, t.stat().st_size // 1024)
     return str(t)
 
@@ -829,7 +1100,10 @@ def ocr_source(src_id: str, lang: str, tessdata: str, fontfile: str | None):
         if s.ocr["added"]:
             with _lock, s.lock:
                 if s.id in SOURCES:                      # closed meanwhile: no copy left behind
-                    _keep(f"{s.id}.pdf", s.doc.tobytes())   # the text layer survives a restart too
+                    if not s.file:                       # the text layer survives a restart too
+                        _keep(f"{s.id}.pdf", s.doc.tobytes())
+                    elif s.doc.can_save_incrementally():
+                        s.doc.saveIncr()                 # the document is that copy: added to its end
         log.info("ocr %s done: %d pages got text (%d s)", s.name, s.ocr["added"], int(time.time() - t0))
     except Exception:
         log.exception("ocr failed %s", s.name)
