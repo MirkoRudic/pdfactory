@@ -38,6 +38,8 @@ Windows 10/11 korisnik bez tehničkog znanja: ne zna za Python, git ni portove, 
 - Pretraga (Ctrl+F, F3 sledeće) → pogoci istaknuti; pogodak se postavi na sredinu prozora.
 - Leva kolona: desni klik na stranu → Copy page as image (puna rezolucija, 300 dpi), Rotate right, Move up/down, Delete page; prevlačenje menja redosled. Nigde nema menija pregledača, osim nad poljem za kucanje i označenim tekstom.
 - Skenirane strane bez teksta → OCR sam krene u pozadini (srpska latinica, ćirilica, engleski). U podnožju piše „Recognizing text x%“. Nema podešavanja ni dugmeta. Dokument zbog OCR-a **ne** postaje izmenjen.
+- Veliki fajlovi: PDF od 512 MB i više se čita sa diska, iz kopije u `data`, pa treba toliko slobodnog mesta; ako ga nema, poruka to kaže. Probano do 2,5 GB (Windows 11: čuvanje 2 minuta, app do 25 s ne odgovara).
+- Dug dokument → strane daleko od one koja se čita ne troše memoriju; pri povratku se odmah iscrtaju, sa svim izmenama.
 - Slučajno zatvoren prozor → pri ponovnom otvaranju sve izmene su tu.
 - Server restartovan (ažuriranje dok je prozor zatvoren) → otvoreni dokumenti, spojeni fajlovi, prevučeni fajlovi i ubačene slike su i dalje tu, sa nesačuvanim izmenama. Server čuva njihove kopije u `data/session` dok se dokument ne zatvori (najviše 7 dana).
 
@@ -72,7 +74,9 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 ## 6. Čuvanje i štampa
 
 - Save je aktivno samo kad dokument ima izmene (ili je nov, još nesačuvan fajl).
-- Ctrl+S / Save → upiše se u isti fajl; prethodna verzija ide u rezervu (poslednjih 20). Save as → standardni Windows prozor.
+- Ctrl+S / Save → upiše se u isti fajl; prethodna verzija ide u rezervu (poslednjih 20 za svaki dokument, sve zajedno najviše 5 GB; najnovija svakog dokumenta uvek ostaje). Save as → standardni Windows prozor.
+- Digitalno potpisan PDF → pre čuvanja pitanje „… is digitally signed. Saving makes the signature invalid.“ (Cancel / Save anyway). Izdvajanje i deljenje ne pitaju, jer original ostaje isti.
+- Čuvanje ne uspe (pun disk, zaključan fajl, folder bez dozvole, previše oštećen PDF) → poruka kaže zašto, a fajl na disku ostaje kakav je bio. Nov fajl se pre zamene pročita: ono što ne može da se otvori ne zamenjuje original.
 - Štampa (Ctrl+P) → sopstveni prozor u app: štampač, strane, broj kopija, boja/sivo, obostrano, 1 ili 2 strane po listu, uklopi ili stvarna veličina. Napredak se vidi u prozoru.
 - Štampa → „Printer settings“ → prozor drajvera štampača (preseti, papir za sublimaciju, kolor profil), ispred PDFactory. OK → za taj štampač važe ta podešavanja dok se PDFactory ne ugasi (dugme piše „Printer settings (custom)“); boja i obostrano se tada ne biraju u PDFactory, nego ih određuje drajver.
 

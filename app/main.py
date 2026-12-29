@@ -311,8 +311,10 @@ def save(body: dict = Body(...)):
             return {"cancelled": True}
     with applog.timed("save", f"save {target}"):
         doc = _compose(body)
-        saved = pdfops.save_doc(doc, target, DATA / "rezerva", settings.load().get("backup_keep", 20))
-        doc.close()
+        try:
+            saved = pdfops.save_doc(doc, target, DATA / "rezerva", settings.load().get("backup_keep", 20))
+        finally:
+            pdfops.discard(doc)
     src = pdfops.open_path(saved)
     _remember(src)
     for old in set(it["src"] for it in body["items"]):
@@ -328,8 +330,10 @@ def extract(body: dict = Body(...)):
     if not target:
         return {"cancelled": True}
     doc = _compose(body)
-    saved = pdfops.save_doc(doc, target)
-    doc.close()
+    try:
+        saved = pdfops.save_doc(doc, target)
+    finally:
+        pdfops.discard(doc)
     return {"path": saved}
 
 
@@ -344,9 +348,11 @@ def split(body: dict = Body(...)):
     for i, part in enumerate(body["parts"], 1):
         doc = pdfops.compose(part, body.get("objects"), body.get("forms"))
         # a file of the same name is replaced, but its old version goes to data/rezerva, as on Save
-        paths.append(pdfops.save_doc(doc, str(Path(folder) / f"{stem}_{i}.pdf"), DATA / "rezerva",
-                                     settings.load().get("backup_keep", 20)))
-        doc.close()
+        try:
+            paths.append(pdfops.save_doc(doc, str(Path(folder) / f"{stem}_{i}.pdf"), DATA / "rezerva",
+                                         settings.load().get("backup_keep", 20)))
+        finally:
+            pdfops.discard(doc)
     return {"paths": paths, "folder": folder}
 
 
@@ -354,8 +360,10 @@ def split(body: dict = Body(...)):
 def compose_preview(body: dict = Body(...)):
     """Workspace -> temporary source (used for print preview / OCR of a composed document)."""
     doc = _compose(body)
-    src = pdfops.open_bytes(doc.tobytes(), body.get("name", "dokument.pdf"))
-    doc.close()
+    try:
+        src = pdfops.open_bytes(doc.tobytes(), body.get("name", "dokument.pdf"))
+    finally:
+        pdfops.discard(doc)
     return src.info()
 
 
@@ -433,7 +441,10 @@ def do_print(body: dict = Body(...)):
         return err("No pages selected.")
     if len(pages) != doc.page_count:
         doc.select(pages)
-    doc = pdfops.n_up(doc, int(o.get("perSheet", 1)))
+    sheets = pdfops.n_up(doc, int(o.get("perSheet", 1)))
+    if sheets is not doc:
+        pdfops.discard(doc)
+    doc = sheets
     s = settings.load()
     s["last_printer"] = o.get("printer", "")
     settings.save(s)
@@ -766,6 +777,8 @@ def start_info():
     f = DATA / "clear_ws"
     clear = f.exists()
     f.unlink(missing_ok=True)
+    if clear:
+        pdfops.drop_session()
     return {"clear": clear}
 
 

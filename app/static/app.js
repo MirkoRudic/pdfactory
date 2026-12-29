@@ -286,7 +286,8 @@ async function renderStart() {
 }
 
 // ---------- viewer (read + edit) ----------
-let io = null;
+let io = null, farIo = null, fillNo = 0;
+let filled = new Set(), near = new Set();   // pages with content; pages at most 3000 px from the window
 function scale() { return S.zoom * PT; }
 function fitZoom() {
   const d = D(); if (!d) return 1;
@@ -313,13 +314,19 @@ function renderViewer() {
   host.appendChild(inner);
   if (io) io.disconnect();
   io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) fillPage(e.target); }), { root: host, rootMargin: "600px 0px" });
+  if (farIo) farIo.disconnect();
+  filled = new Set(); near = new Set();
+  farIo = new IntersectionObserver((ents) => {
+    for (const e of ents) e.isIntersecting ? near.add(e.target) : near.delete(e.target);
+    for (const pg of filled) if (!near.has(pg)) emptyPage(pg);
+  }, { root: host, rootMargin: "3000px 0px" });
   d.items.forEach((it, i) => {
     const [w, h] = itemDims(it);
     const pg = document.createElement("div");
     pg.className = "page"; pg.dataset.i = i; pg.dataset.uid = it.uid;
     pg.style.width = w * scale() + "px"; pg.style.height = h * scale() + "px";
     inner.appendChild(pg);
-    io.observe(pg);
+    io.observe(pg); farIo.observe(pg);
   });
   renderFooter();
 }
@@ -332,12 +339,24 @@ function fillPage(pg) {
   let img = $("img.pg", pg);
   if (!img) { img = document.createElement("img"); img.className = "pg"; img.alt = ""; pg.appendChild(img); }
   if (img.dataset.src !== want) { img.dataset.src = want; img.src = want; }
+  filled.add(pg);
   if (!pg.dataset.filled) {
-    pg.dataset.filled = "1";
+    pg.dataset.filled = String(++fillNo);
     buildOverlay(pg);
     if (S.mode === "read") buildTextLayer(pg, it);
     drawHits(pg);
   }
+}
+// A page read long ago gives its picture and text back: 300 dense pages took 1.9 GB (28.12.2026). fillPage builds it
+// again on return. A page being worked on (typing, selected object, selected text) stays.
+function emptyPage(pg) {
+  const sel = getSelection();
+  if (pg.contains(document.activeElement) || $(".obj.sel", pg) || (!sel.isCollapsed && sel.containsNode(pg, true))) return;
+  const d = D(); const it = d && d.items[+pg.dataset.i];
+  pg.innerHTML = "";
+  delete pg.dataset.filled;
+  filled.delete(pg);
+  if (it) textCache.delete(it.src + ":" + it.page);
 }
 function relayout() {   // zoom changed: resize pages, keep the reading position (UI2)
   const d = D(); const host = $("#pages");
@@ -373,8 +392,9 @@ async function getText(it) {
 const measureCtx = document.createElement("canvas").getContext("2d");
 async function buildTextLayer(pg, it) {
   if (it.rot) return;   // pages rotated in "Strane" get their text layer after saving
+  const fill = pg.dataset.filled;
   const t = await getText(it);
-  if (!pg.isConnected) return;
+  if (!pg.isConnected || pg.dataset.filled !== fill) return;      // emptied or built again meanwhile
   const sc = scale();
   const tl = document.createElement("div"); tl.className = "tl";
   const frag = document.createDocumentFragment();
@@ -461,8 +481,10 @@ function renderThumbs() {
   box.innerHTML = "";
   if (tio) tio.disconnect();
   tio = new IntersectionObserver((ents) => ents.forEach((e) => {
-    if (e.isIntersecting) { const im = $("img", e.target); if (!im.src) im.src = im.dataset.src; }
-  }), { root: box, rootMargin: "400px 0px" });
+    const im = $("img", e.target);
+    if (!e.isIntersecting) im.removeAttribute("src");        // far away: its memory goes back (see emptyPage)
+    else if (!im.src) im.src = im.dataset.src;
+  }), { root: box, rootMargin: "1200px 0px" });
   d.items.forEach((it, i) => {
     const [w, h] = itemDims(it);
     const k = 112 / Math.max(w, h * 0.75);
@@ -1211,8 +1233,9 @@ document.addEventListener("focusout", (e) => {
 async function buildForms(pg, it) {
   const k = it.src + ":" + it.page;
   if (!formCache.has(k)) formCache.set(k, api(`/api/src/${it.src}/page/${it.page}/forms`).then((r) => r.fields).catch(() => []));
+  const fill = pg.dataset.filled;
   const fields = await formCache.get(k);
-  if (!pg.isConnected || it.rot) return;
+  if (!pg.isConnected || it.rot || pg.dataset.filled !== fill) return;
   const d = D(); const vals = (d.forms[it.uid] = d.forms[it.uid] || {}); const sc = scale();
   for (const f of fields) {
     let el;
@@ -1399,6 +1422,8 @@ function savedToast(path, text = "Saved.") {
 async function save(ask = false) {
   const d = D(); if (!d) return;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (d.items.some((i) => d.srcInfo[i.src] && d.srcInfo[i.src].signed) &&
+      !(await vd.confirm(`“${d.name}” is digitally signed. Saving makes the signature invalid.`, { ok: "Save anyway" }))) return;
   const r = await safe(() => api("/api/save", { body: { ...payload(d), path: d.path, ask: ask || !d.path, name: d.name } }));
   if (!r || r.cancelled) return;
   const info = r.doc;

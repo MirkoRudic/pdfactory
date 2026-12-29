@@ -15,6 +15,10 @@ Format: datum / verzija — šta je probano → **radi / ne radi / delimično** 
 - Čitanje izbora iz registra (`UserChoice`) → **ne radi** na novom Windows 11 (`UserChoiceLatest`); `AssocQueryString` → radi, uz rezervu iz registra posle promene ProgID-a.
 - Installer otvara Windows podešavanja pre Finish → **loše** (bez objašnjenja); sada app pita u svom dijalogu.
 
+## Veliki fajlovi i čuvanje
+- 28.12 — PDF od 2,1 GB iz memorije → **ne radi** (access violation u PyMuPDF-u obara app). 29.12 / 0.6.34 — ista vrsta fajla od 2,5 GB sa putanje, iz kopije na disku → **radi** na Linux-u (Save 12 s) i na laptopu (Save 2 min), vrh memorije 2,8 GB.
+- 29.12 / 0.6.34 — `garbage=2` umesto 3 preko 5.000 objekata → **radi**: 10.000 strana 1,8 s umesto 33 s; obrnut redosled 10.000 strana 9 s umesto 47 s (od toga app stoji 7 s).
+
 ## Izmene i OCR
 - Isticanje kao highlight anotacija → **ne radi** na rotiranoj strani (izobličeno); providan pravougaonik radi.
 - Ispravka teksta po spanu → **ne radi** (mrvice, jedna linija je deset spanova); po celoj liniji radi.

@@ -8,6 +8,7 @@ import threading
 import pymupdf as fitz
 
 import applog
+import pdfops
 
 log = applog.get("print")
 JOBS: dict[str, dict] = {}
@@ -159,3 +160,5 @@ def _run(job_id, doc, o):
         j["state"] = "greška"
         j["error"] = "Printing failed. Check that the printer is on." if "printer" in str(e).lower() else \
             "Printing failed. Details are in the log."
+    finally:
+        pdfops.discard(doc)
