@@ -1,7 +1,7 @@
 # STANJE — PDFactory (30.12.2026)
 
 ## Gde smo
-- 0.6.35 (30.12., PR): popravke iz QA 05.12. koje su još važile — Uninstall gasi app, dvoklik na Print/Save/Settings otvara jedan dijalog, Quit pita, skok na stranu pokazuje njen vrh, uzak prozor (zaglavlje i traka Pages), dugačko ime u nedavnim, localguard 1.2. Grana `qa-2026-12-05` je zastarela, ne spajati je.
+- 0.6.35 (30.12.): popravke iz QA 05.12. koje su još važile — Uninstall gasi app, dvoklik na Print/Save/Settings otvara jedan dijalog, Quit pita, skok na stranu pokazuje njen vrh, uzak prozor (zaglavlje i traka Pages), dugačko ime u nedavnim, localguard 1.2. Grana `qa-2026-12-05` je zastarela, ne spajati je.
 - 0.6.34 (29.12., PR): popravke posle testa izdržljivosti — fajl preko 2 GB, brzo čuvanje dugih dokumenata, memorija prozora i ubačenih slika, upozorenje za potpisan PDF, rezerva po dokumentu, pun disk, `.pfsave` ostaci, oštećeni PDF. Fajl od 2,5 GB proban na Linux-u i na laptopu (Windows 11): Save 2 min, od toga app do 25 s ne odgovara.
 - 0.6.33 (28.12., PR): zaključane biblioteke i alati, naša kopija, objava kao nacrt koji Mirko odobrava, povratak na prethodnu verziju, nedeljni test na Windows-u. Povratak je proveren na lažnim podacima, na pravoj instaliranoj kopiji nije.
 - 0.6.32 (17.12., grana `ui33-37`): RULES_UI UI33–UI37 — base.css 1.10, tooltip.js 1.1, novi moduli pill.js (pilula klizi između Read/Edit/Pages) i hold.js (dnevnik se briše držanjem); poruke u uglu u gomili sa kvačicom, posle brisanja strana „Undo“ u poruci; prekidač se izduži pa sleti; traka napretka preko `transform`. Proba u Chrome-u (Linux); na Windows-u nije provereno.
