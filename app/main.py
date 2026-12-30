@@ -308,6 +308,8 @@ def _compose(body):
 def save(body: dict = Body(...)):
     """body: items, objects, forms, path (None = ask), ask (bool)."""
     target = body.get("path")
+    if target and not body.get("ask") and not Path(target).exists():
+        return {"missing": True}          # renamed or moved outside the app: don't bring the old name back
     if body.get("ask") or not target:
         target = winsetup.ask_save(target or str(Path(settings.load().get("last_dir") or Path.home()) / body.get("name", "dokument.pdf")))
         if not target:
