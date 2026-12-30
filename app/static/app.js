@@ -1424,7 +1424,12 @@ async function save(ask = false) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if (d.items.some((i) => d.srcInfo[i.src] && d.srcInfo[i.src].signed) &&
       !(await vd.confirm(`“${d.name}” is digitally signed. Saving makes the signature invalid.`, { ok: "Save anyway" }))) return;
-  const r = await safe(() => api("/api/save", { body: { ...payload(d), path: d.path, ask: ask || !d.path, name: d.name } }));
+  const send = (ask) => safe(() => api("/api/save", { body: { ...payload(d), path: d.path, ask, name: d.name } }));
+  let r = await send(ask || !d.path);
+  if (r && r.missing) {
+    if (!(await vd.confirm(`“${d.name}” was renamed, moved or deleted.`, { ok: "Save as…" }))) return;
+    r = await send(true);
+  }
   if (!r || r.cancelled) return;
   const info = r.doc;
   d.name = info.name; d.path = info.path; d.items = itemsFromInfo(info); d.objects = {}; d.forms = {};

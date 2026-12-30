@@ -14,6 +14,7 @@ run python -m playwright install chromium
 run python -X faulthandler -u tests/ui_menus.py
 run python -X faulthandler -u tests/ui_stability.py
 run python -X faulthandler -u tests/ui_qa_1205.py
+run python -X faulthandler -u tests/ui_renamed.py
 run python -X faulthandler -u tests/ui_header_widths.py
 run python -X faulthandler -u tests/ui_pages_bar.py
 echo "== all tests passed"

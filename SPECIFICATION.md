@@ -78,6 +78,7 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 
 - Save je aktivno samo kad dokument ima izmene (ili je nov, još nesačuvan fajl).
 - Ctrl+S / Save → upiše se u isti fajl; prethodna verzija ide u rezervu (poslednjih 20 za svaki dokument, sve zajedno najviše 5 GB; najnovija svakog dokumenta uvek ostaje). Save as → standardni Windows prozor.
+- Otvoren fajl preimenovan, premešten ili obrisan van app → Save kaže „… was renamed, moved or deleted.“ (Cancel / Save as…) i ne pravi nov fajl pod starim imenom. PDFactory ne zaključava otvorene fajlove.
 - Digitalno potpisan PDF → pre čuvanja pitanje „… is digitally signed. Saving makes the signature invalid.“ (Cancel / Save anyway). Izdvajanje i deljenje ne pitaju, jer original ostaje isti.
 - Čuvanje ne uspe (pun disk, zaključan fajl, folder bez dozvole, previše oštećen PDF) → poruka kaže zašto, a fajl na disku ostaje kakav je bio. Nov fajl se pre zamene pročita: ono što ne može da se otvori ne zamenjuje original.
 - Štampa (Ctrl+P) → sopstveni prozor u app: štampač, strane, broj kopija, boja/sivo, obostrano, 1 ili 2 strane po listu, uklopi ili stvarna veličina. Napredak se vidi u prozoru.
