@@ -6,10 +6,14 @@ run python -X faulthandler -u tests/test_windows.py
 run python -X faulthandler -u tests/test_pdfops.py
 run python -X faulthandler -u tests/test_qa.py
 run python -X faulthandler -u tests/test_qa_api.py
+run python -X faulthandler -u tests/test_qa_1205.py
 run python -X faulthandler -u tests/test_update.py
 run python -X faulthandler -u tests/test_stability.py
 run node tests/test_qa_js.js
 run python -m playwright install chromium
 run python -X faulthandler -u tests/ui_menus.py
 run python -X faulthandler -u tests/ui_stability.py
+run python -X faulthandler -u tests/ui_qa_1205.py
+run python -X faulthandler -u tests/ui_header_widths.py
+run python -X faulthandler -u tests/ui_pages_bar.py
 echo "== all tests passed"

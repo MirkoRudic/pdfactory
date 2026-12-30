@@ -190,6 +190,9 @@ def inbox(dirty: int = 0):
             docs.append(src.info())
         except pdfops.UserError as e:
             errors.append(f"{Path(it['path']).name}: {e}")
+        except Exception:     # one bad file must not lose the others (the inbox is already emptied)
+            log.exception("inbox open failed: %s", it["path"])
+            errors.append(f"{Path(it['path']).name}: The PDF can't be opened.")
     return {"docs": docs, "errors": errors, "askQuit": ask, "pid": os.getpid(), "lostDefault": LOST["v"]}
 
 
@@ -782,11 +785,14 @@ def start_info():
     return {"clear": clear}
 
 
-@app.post("/api/shutdown")
-def shutdown(body: dict = Body(default={})):
-    keep = bool(body.get("keep_window"))
+def _shutdown(keep: bool):
     log.info("shutdown from the app%s", " (restart, window stays)" if keep else "")
     threading.Thread(target=_stop, args=(keep,), daemon=True).start()
+
+
+@app.post("/api/shutdown")
+def shutdown(body: dict = Body(default={})):
+    _shutdown(bool(body.get("keep_window")))
     return {"ok": True}
 
 
@@ -795,10 +801,11 @@ def uninstall():
     """Settings → Uninstall. Installed copy: the Inno uninstaller runs after this process exits; dev copy: Windows entries only."""
     mode = winsetup.uninstall()
     log.info("uninstall: %s", mode)
-    shutdown()
+    _shutdown(False)    # not shutdown(): called directly, its body would be the Body() default object
     return {"ok": True, "mode": mode}
 
 
 @app.post("/api/ugasi")
 def ugasi():
-    return shutdown()
+    _shutdown(False)
+    return {"ok": True}

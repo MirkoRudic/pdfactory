@@ -33,6 +33,8 @@ Windows 10/11 korisnik bez tehničkog znanja: ne zna za Python, git ni portove, 
 ## 2. Otvaranje i čitanje
 
 - Open (krajnje levo u zaglavlju), Ctrl+O, prevlačenje fajla, nedavni fajlovi na početnom ekranu → dokument se otvori.
+- Dvoklik na Open / Save / Print / Settings, ili prečica dok je dijalog već otvoren → uvek samo jedan dijalog (jedna štampa, jedan upis).
+- Uzak prozor (najmanje 640 px): dugmad zaglavlja se ne preklapaju. Kako se prozor sužava, prvo se skraćuje pretraga, pa nestaju natpisi (ostaju ikonice sa opisom), pa strelice pretrage (F3 radi); ispod 680 px zaglavlje ima dva reda, bez kolone sličica.
 - Pri otvaranju zum je „Automatski“: prva strana stane po širini, najviše 100%. Strana je centrirana i vodoravno.
 - Dugme 100% pored − i + → odmah vraća na 100%. Ctrl+plus / Ctrl+minus / Ctrl+0 rade isto.
 - Pretraga (Ctrl+F, F3 sledeće) → pogoci istaknuti; pogodak se postavi na sredinu prozora.
@@ -65,6 +67,7 @@ Alati: Move and resize, Add text, Edit text, Highlight, Shape, Image, Fill form.
 
 - Prevlačenje → novi redosled. Okretanje, brisanje, izdvajanje u novi PDF, deljenje na izabranim stranama (svaka izabrana strana počinje novi deo; fajl istog imena prvo ide u rezervu), dodavanje drugog PDF-a ili slike. Posle brisanja strana poruka dole nudi „Undo“ (isto što Ctrl+Z).
 - Ctrl+A → izabere sve strane.
+- Dugmad na uskom prozoru prelaze u više redova; sva su iznad mreže strana i mogu da se kliknu.
 
 ## 5. Undo / Redo
 
