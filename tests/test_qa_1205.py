@@ -3,6 +3,7 @@ L1 a damaged PDF from a double click says so and the good files still open, L2 /
 B1 a request from another web page is refused for every method (localguard 1.2)."""
 import sys, tempfile
 from pathlib import Path
+sys.stdout.reconfigure(encoding="utf-8")   # Windows console: cp1252
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
 W = Path(tempfile.mkdtemp())

@@ -8,6 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding="utf-8")   # Windows console: cp1252
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).parent))
 from uitest import covered, sample_pdf, serve  # noqa: E402
