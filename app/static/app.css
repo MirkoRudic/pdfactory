@@ -322,3 +322,5 @@ button.link:hover { text-decoration: underline; background: none; }
   .thumbs { display: none; }         /* the page itself needs the width */
   :root { --panel: 220px; }
 }
+/* UI1 (0.6.37): duga stavka desnog klika se prelama */
+.ctxm button { height: auto; min-height: 34px; white-space: normal; text-align: left; overflow-wrap: anywhere; }

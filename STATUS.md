@@ -1,6 +1,7 @@
 # STANJE — PDFactory (30.12.2026)
 
 ## Gde smo
+- 0.6.37 (30.12.): UI1 — dugo ime ne izlazi iz okvira dugmeta ni menija (pravilo iz base.css 1.12, stavke desnog klika se prelamaju). Proba u pregledaču; na Windows-u nije ručno provereno.
 - 0.6.36 (30.12., PR): Save posle preimenovanja ili premeštanja otvorenog fajla pita gde da sačuva, ne pravi nov fajl pod starim imenom. Fajl se ne zaključava. Na pravom Windows-u nije ručno provereno.
 - 0.6.35 (30.12.): popravke iz QA 05.12. koje su još važile — Uninstall gasi app, dvoklik na Print/Save/Settings otvara jedan dijalog, Quit pita, skok na stranu pokazuje njen vrh, uzak prozor (zaglavlje i traka Pages), dugačko ime u nedavnim, localguard 1.2. Grana `qa-2026-12-05` je zastarela, ne spajati je.
 - 0.6.34 (29.12., PR): popravke posle testa izdržljivosti — fajl preko 2 GB, brzo čuvanje dugih dokumenata, memorija prozora i ubačenih slika, upozorenje za potpisan PDF, rezerva po dokumentu, pun disk, `.pfsave` ostaci, oštećeni PDF. Fajl od 2,5 GB proban na Linux-u i na laptopu (Windows 11): Save 2 min, od toga app do 25 s ne odgovara.
